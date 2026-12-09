@@ -22,7 +22,7 @@ class TestTrial(unittest.TestCase):
         t=Trial(0);self.busy(t);t.receive(dict(event='periodic',kind='control',interval_ms=50),2);t.receive(dict(event='periodic',kind='control',interval_ms=250),3)
         self.assertEqual(t.row(3)['control_max_ms'],250);self.assertEqual(t.row(3)['sensor_max_ms'],'')
     def test_error(self):
-        t=Trial(0);self.busy(t);t.receive(dict(trial=t.trial,event='error',reason='failed'),1);self.assertEqual(t.result(1),'ERROR')
+        t=Trial(0);t.receive(dict(trial=t.trial,event='error',reason='failed'),1);self.assertEqual(t.result(1),'ERROR')
     def test_p95(self): self.assertEqual(p95(list(range(1,21))),19);self.assertIsNone(p95([]))
     def test_summary(self):
         t=Trial(0);self.busy(t);t.requested=1.25;t.receive(dict(trial=t.trial,event='ack',entered=1.26),1.28);t.receive(dict(trial=t.trial,event='done'),4)
