@@ -1,0 +1,37 @@
+name: ROS 2 Jazzy Executor Demo CI
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ci/ros2-executor-lab', 'ci/ros2-executor-lab-*']
+permissions:
+  contents: read
+concurrency:
+  group: executor-demo-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: ros:jazzy-ros-base
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify original R01 source hashes
+        run: sha256sum -c CI_SOURCE_SHA256SUMS
+      - name: Install GUI test dependencies
+        run: |
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3-tk xvfb xauth
+      - name: ROS runtime and evidence gates
+        run: bash tools/verify_ci.sh
+      - name: Upload evidence including failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: executor-demo-${{ github.sha }}-${{ github.run_attempt }}
+          path: results/ci_*/
+          if-no-files-found: warn
+          retention-days: 7
