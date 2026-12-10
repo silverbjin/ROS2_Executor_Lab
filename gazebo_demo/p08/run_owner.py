@@ -2,7 +2,7 @@
 import argparse,hashlib,json,os,re,signal,subprocess,sys,time
 from pathlib import Path
 from gazebo_demo.p07.d10_profile import make_model
-from .scene import make_scene
+from .scene import make_scene,reduce_camera_resolution
 ROOT=Path(__file__).resolve().parents[2]
 SCENARIOS=("normal","stop","sensor","service_timeout","duplicate","close")
 def main():
@@ -19,6 +19,8 @@ def main():
     (out/"source.sha256").write_text("".join(hashlib.sha256(x.read_bytes()).hexdigest()+"  "+str(x.relative_to(ROOT))+"\n" for x in paths))
     src=Path("/opt/ros/jazzy/share/turtlebot3_gazebo/models/turtlebot3_waffle_pi/model.sdf")
     profile=make_model(src,out/"model.sdf",10)
+    reduce_camera_resolution(out/"model.sdf")
+    profile.update(camera_width=320,camera_height=240)
     profile.update(source_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),model_sha256=hashlib.sha256((out/"model.sdf").read_bytes()).hexdigest())
     make_scene(ROOT/"gazebo_demo/p05/restaurant.sdf",out/"restaurant.sdf")
     (out/"model_profile.json").write_text(json.dumps(profile,indent=2)+"\n")
@@ -50,7 +52,7 @@ def main():
         for wid,title in windows().items():
             if wid in baseline:continue
             kind="gazebo" if title=="Gazebo Sim" else "order-ui" if title.startswith("CH09 P08 Serving Robot") else None
-            if not kind or any(x["kind"]==kind for x in rec["captures"]):continue
+            if not kind or any(x["kind"]==kind and x.get("raw") for x in rec["captures"]):continue
             try:
                 info=subprocess.check_output(["xwininfo","-id",wid],text=True,timeout=2)
                 if "IsViewable" not in info:continue
@@ -65,13 +67,13 @@ def main():
         start("bridge",["ros2","launch",str(ROOT/"gazebo_demo/p08/spawn.launch.py"),f"model_path:={out/'model.sdf'}"])
         start("controller",[sys.executable,"-m","gazebo_demo.p08.controller",str(out/"controller"),"--scenario",a.scenario])
         start("ui",[sys.executable,"-m","gazebo_demo.p08.order_ui",str(out/"ui"),"--table",a.table,"--auto",a.scenario])
-        begin=time.monotonic();captured=False
+        begin=time.monotonic();last_capture=0.
         while procs["controller"].poll() is None:
             if time.monotonic()-begin>182:raise RuntimeError("controller bounded timeout")
             if any(procs[k].poll() is not None for k in ("server","gui","bridge")):raise RuntimeError("runtime simulator/bridge exited")
             if procs["ui"].poll() not in (None,0):raise RuntimeError("UI exited with error")
-            if not captured and time.monotonic()-begin>10:
-                capture();captured=True
+            if time.monotonic()-begin>12 and time.monotonic()-last_capture>8 and len(rec["captures"])<8:
+                capture();last_capture=time.monotonic()
             time.sleep(.2)
         rec["controller_rc"]=procs["controller"].returncode
         rec["summary"]=json.loads((out/"controller/summary.json").read_text())

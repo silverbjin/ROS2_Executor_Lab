@@ -16,3 +16,14 @@ def make_scene(src,dst):
                 if e is None:e=ET.SubElement(material,k)
                 e.text=color
     t.write(dst,encoding="utf-8",xml_declaration=True)
+
+def reduce_camera_resolution(model):
+    """P08 candidate only; preserve camera frequency, sensor pose and collision geometry."""
+    model=Path(model);t=ET.parse(model)
+    nodes=t.findall(".//sensor[@name='camera'][@type='camera']/camera/image")
+    if len(nodes)!=1:raise ValueError("unexpected camera image schema")
+    n=nodes[0]
+    if (n.findtext("width"),n.findtext("height"))!=("640","480"):
+        raise ValueError("unexpected camera resolution")
+    n.find("width").text="320";n.find("height").text="240"
+    t.write(model,encoding="utf-8",xml_declaration=True)

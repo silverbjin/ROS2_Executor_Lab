@@ -91,13 +91,15 @@ def main():
                 elif a.auto=="close":t.event("ui_abrupt_close");root.destroy();return
             if state in TERMINAL and started:
                 if terminal is None:terminal=time.monotonic();t.event("ui_terminal",state=state,reason=d.get("reason"))
-                if a.auto and time.monotonic()-terminal>1.2:root.destroy();return
+        if a.auto and terminal is not None and time.monotonic()-terminal>1.2:root.destroy();return
         if a.auto and time.monotonic()-begin>180:t.event("ui_timeout");root.destroy();return
         root.after(50,tick)
     root.after(0,tick)
     try:root.mainloop()
     finally:
         with n.lock:n.active=False
-        ex.shutdown(timeout_sec=5);th.join(5);n.destroy_node();rclpy.shutdown();t.close()
+        ex.shutdown(timeout_sec=5);th.join(5);n.destroy_node()
+        if rclpy.ok():rclpy.shutdown()
+        t.close()
     return 0
 if __name__=="__main__":raise SystemExit(main())
