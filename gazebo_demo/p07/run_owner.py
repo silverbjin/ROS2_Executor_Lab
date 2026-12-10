@@ -10,6 +10,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument("out",type=pathlib.Path);p.add_argument("--group",choices=["all",*GROUPS],default="all")
     p.add_argument("--stages",nargs="+",choices=[s for seq in GROUPS.values() for s in seq],help="run only selected stages, preserving successful evidence")
     p.add_argument("--software-gui",action="store_true",help="isolated GUI renderer fallback; server remains GPU")
+    p.add_argument("--d10-camera-hz",type=int,choices=[5,10,30],default=30,help="D10 only; isolated model copy, unchanged installed model")
     a=p.parse_args()
     ps=subprocess.check_output(["ps","-eo","comm,args"],text=True)
     if any(re.match(r"\s*(gz|ruby|ros2)\s",l) and ("gz sim" in l or "ros2 launch" in l) for l in ps.splitlines()):
@@ -48,7 +49,16 @@ def main():
                 gui_env.update(GALLIUM_DRIVER="llvmpipe",LIBGL_ALWAYS_SOFTWARE="1")
                 gui_env.pop("MESA_D3D12_DEFAULT_ADAPTER_NAME",None)
             start("gui",["gz","sim","-g","-v","2"],gui_env)
-            start("bridge",["ros2","launch","turtlebot3_gazebo","spawn_turtlebot3.launch.py","x_pose:=0.0","y_pose:=0.0"])
+            if group=="integration" and a.d10_camera_hz!=30:
+                from .d10_profile import make_model
+                source=pathlib.Path("/opt/ros/jazzy/share/turtlebot3_gazebo/models/turtlebot3_waffle_pi/model.sdf")
+                model=g/"model.sdf"
+                profile=make_model(source,model,a.d10_camera_hz)
+                profile.update(source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),model_sha256=hashlib.sha256(model.read_bytes()).hexdigest())
+                (g/"model_profile.json").write_text(json.dumps(profile,indent=2)+"\n")
+                start("bridge",["ros2","launch",str(ROOT/"gazebo_demo/p07/d10_spawn.launch.py"),f"model_path:={model}"])
+            else:
+                start("bridge",["ros2","launch","turtlebot3_gazebo","spawn_turtlebot3.launch.py","x_pose:=0.0","y_pose:=0.0"])
             for stage in stages:
                 f=(g/(stage+".log")).open("w")
                 with f:
