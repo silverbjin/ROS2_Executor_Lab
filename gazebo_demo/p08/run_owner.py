@@ -2,13 +2,14 @@
 import argparse,hashlib,json,os,re,signal,subprocess,sys,time
 from pathlib import Path
 from gazebo_demo.p07.d10_profile import make_model
-from .scene import make_scene,reduce_camera_resolution
+from .scene import make_scene,reduce_camera_resolution,configure_lidar_rate
 ROOT=Path(__file__).resolve().parents[2]
 SCENARIOS=("normal","stop","sensor","service_timeout","duplicate","close")
 def main():
     p=argparse.ArgumentParser();p.add_argument("out",type=Path);p.add_argument("--table",choices=("T01","T02"),default="T01")
     p.add_argument("--scenario",choices=SCENARIOS,default="normal")
     p.add_argument("--gpu-gui",action="store_true")
+    p.add_argument("--lidar-hz",type=int,choices=(10,20),default=10)
     a=p.parse_args();out=a.out.resolve()
     # No concurrent simulation, and no global environment modification.
     ps=subprocess.check_output(["ps","-eo","comm,args"],text=True)
@@ -20,7 +21,8 @@ def main():
     src=Path("/opt/ros/jazzy/share/turtlebot3_gazebo/models/turtlebot3_waffle_pi/model.sdf")
     profile=make_model(src,out/"model.sdf",10)
     reduce_camera_resolution(out/"model.sdf")
-    profile.update(camera_width=320,camera_height=240)
+    configure_lidar_rate(out/"model.sdf",a.lidar_hz)
+    profile.update(camera_width=320,camera_height=240,lidar_hz=a.lidar_hz)
     profile.update(source_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),model_sha256=hashlib.sha256((out/"model.sdf").read_bytes()).hexdigest())
     make_scene(ROOT/"gazebo_demo/p05/restaurant.sdf",out/"restaurant.sdf")
     (out/"model_profile.json").write_text(json.dumps(profile,indent=2)+"\n")

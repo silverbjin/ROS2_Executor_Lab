@@ -26,3 +26,19 @@ class Contract(unittest.TestCase):
  def test_liveness(self):
     self.assertEqual(guard(1,Snapshot((0,0,0,0,0),1,(1.2,.8),1,1,.3),.08,0),"order_stale")
     self.assertEqual(guard(1.1,Snapshot((0,0,0,0,0),1,(1.2,.8),1,0,1),.08,0),"image_stale")
+
+class ProfileContract(unittest.TestCase):
+ def test_lidar_camera_fields_only(self):
+    import tempfile
+    from pathlib import Path
+    from xml.etree import ElementTree as E
+    from gazebo_demo.p08.scene import reduce_camera_resolution,configure_lidar_rate
+    raw='<sdf><sensor name="camera" type="camera"><update_rate>10</update_rate><camera><image><width>640</width><height>480</height></image></camera></sensor><sensor name="hls_lfcd_lds" type="gpu_lidar"><update_rate>10</update_rate><pose>0 0 0 0 0 0</pose></sensor></sdf>'
+    with tempfile.TemporaryDirectory() as tmp:
+        p=Path(tmp)/"model.sdf";p.write_text(raw)
+        reduce_camera_resolution(p);configure_lidar_rate(p,20)
+        e=E.fromstring(raw)
+        e.find(".//camera/image/width").text="320";e.find(".//camera/image/height").text="240"
+        e.find(".//sensor[@type='gpu_lidar']/update_rate").text="20"
+        self.assertEqual(E.tostring(E.parse(p).getroot()),E.tostring(e))
+        with self.assertRaises(ValueError):configure_lidar_rate(p,30)

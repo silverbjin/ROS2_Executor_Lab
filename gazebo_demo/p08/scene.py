@@ -27,3 +27,12 @@ def reduce_camera_resolution(model):
         raise ValueError("unexpected camera resolution")
     n.find("width").text="320";n.find("height").text="240"
     t.write(model,encoding="utf-8",xml_declaration=True)
+
+def configure_lidar_rate(model, hz):
+    """P08-only measured profile candidate; do not change installed model."""
+    if hz not in (10,20):raise ValueError("unsupported P08 lidar profile")
+    model=Path(model);t=ET.parse(model)
+    nodes=t.findall(".//sensor[@name='hls_lfcd_lds'][@type='gpu_lidar']/update_rate")
+    if len(nodes)!=1 or nodes[0].text!="10":raise ValueError("unexpected lidar schema")
+    nodes[0].text=str(hz)
+    t.write(model,encoding="utf-8",xml_declaration=True)
