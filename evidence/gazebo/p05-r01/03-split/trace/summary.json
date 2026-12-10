@@ -1,0 +1,20 @@
+{
+  "mode": "split",
+  "start_x": 8.784025588637205e-09,
+  "start_y": 2.6808661010286095e-20,
+  "start_range": 1.3418161869049072,
+  "stop_x": 0.3489000087834928,
+  "stop_range": 1.004162311553955,
+  "final_x": 0.35350000878400123,
+  "final_y": 2.2061409717132373e-12,
+  "stop_to_zero_ms": 6.87381,
+  "stop_to_settled_ms": 382.323238,
+  "post_request_travel_m": 0.00460000000050842,
+  "odom_age_ms": 21.535809,
+  "max_control_gap_ms": 32.011676,
+  "median_control_gap_ms": 20.177286,
+  "control_during_vision": 25,
+  "control_count": 108,
+  "vision_ms": 2001.702744,
+  "rtf_observed": 0.8843259234181725
+}
