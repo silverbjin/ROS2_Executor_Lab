@@ -21,6 +21,7 @@ def main():
         raise RuntimeError("existing simulation; refuse concurrent run")
     env=os.environ.copy()
     env.update(ROS_DOMAIN_ID="89",ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",GZ_PARTITION=f"ch09_p0701_{os.getpid()}",TURTLEBOT3_MODEL="waffle_pi",GZ_SIM_RESOURCE_PATH="/opt/ros/jazzy/share/turtlebot3_gazebo/models:"+env.get("GZ_SIM_RESOURCE_PATH",""))
+    env["PYTHONUNBUFFERED"]="1"
     env.pop("ROS_LOCALHOST_ONLY",None)
     env.pop("LIBGL_ALWAYS_SOFTWARE",None)
     env["GALLIUM_DRIVER"]="llvmpipe" if args.software else "d3d12"
@@ -99,13 +100,14 @@ def main():
         wait(lambda:count("/chatter")[1]>=3,12)
         dwell(2.0)
         check("cross_language", "I heard" in logtext("listener_cpp") and "I heard" in logtext("listener_py"),counts=count("/chatter"))
-        cli("nodes",["ros2","node","list","--no-daemon"])
-        cli("topics",["ros2","topic","list","-t","--no-daemon"])
+        nlist=cli("nodes",["ros2","node","list","--no-daemon","--spin-time","2"])
+        tlist=cli("topics",["ros2","topic","list","-t","--no-daemon","--spin-time","2"])
+        check("cli_graph",all(x in nlist for x in ("/talker","/listener","/listener_py")) and "/chatter" in tlist and "/cmd_vel" in tlist)
         cli("chatter_info",["ros2","topic","info","/chatter","-v"])
         cli("chatter_echo",["ros2","topic","echo","/chatter","--once"])
         # hz is a streaming tool; use a bounded process, preserve stdout after SIGINT.
-        start("chatter_hz",["ros2","topic","hz","/chatter"])
-        dwell(5);stop("chatter_hz")
+        start("chatter_hz",["ros2","topic","hz","/chatter","--wall-time","--spin-time","2"])
+        dwell(7);stop("chatter_hz")
         check("chatter_hz","average rate" in logtext("chatter_hz"))
         start("rqt_graph",["ros2","run","rqt_graph","rqt_graph"])
         dwell(3)
