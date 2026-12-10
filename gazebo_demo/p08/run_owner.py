@@ -13,13 +13,15 @@ def main():
     p.add_argument("--diagnostic",action="store_true")
     p.add_argument("--step-ms",type=int,choices=(1,2),default=1)
     p.add_argument("--light-visual",action="store_true")
+    p.add_argument("--compact-gui",action="store_true",help="OGRE1 CPU GUI with bounded llvmpipe worker count")
     a=p.parse_args();out=a.out.resolve()
+    if a.compact_gui and a.gpu_gui:p.error("compact GUI is software-only")
     # No concurrent simulation, and no global environment modification.
     ps=subprocess.check_output(["ps","-eo","comm,args"],text=True)
     if any(re.match(r"\s*(gz|ruby|ros2)\s",l) and ("gz sim" in l or "ros2 launch" in l) for l in ps.splitlines()):raise RuntimeError("existing simulation")
     out.mkdir(parents=True,exist_ok=False)
     (out/"source_commit.txt").write_text(subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True))
-    paths=sorted((ROOT/"gazebo_demo/p08").glob("*.py"))+[ROOT/"gazebo_demo/p08/native_probe.cc"]+[ROOT/"gazebo_demo/p05/restaurant.sdf",ROOT/"gazebo_demo/p07/d10_profile.py",ROOT/"gazebo_demo/p07/common.py",ROOT/"gazebo_demo/p07/model.py",ROOT/"gazebo_demo/p05/model.py"]
+    paths=sorted((ROOT/"gazebo_demo/p08").glob("*.py"))+[ROOT/"gazebo_demo/p08/native_probe.cc",ROOT/"gazebo_demo/p08/compact_gui.config"]+[ROOT/"gazebo_demo/p05/restaurant.sdf",ROOT/"gazebo_demo/p07/d10_profile.py",ROOT/"gazebo_demo/p07/common.py",ROOT/"gazebo_demo/p07/model.py",ROOT/"gazebo_demo/p05/model.py"]
     (out/"source.sha256").write_text("".join(hashlib.sha256(x.read_bytes()).hexdigest()+"  "+str(x.relative_to(ROOT))+"\n" for x in paths))
     src=Path("/opt/ros/jazzy/share/turtlebot3_gazebo/models/turtlebot3_waffle_pi/model.sdf")
     profile=make_model(src,out/"model.sdf",10)
@@ -37,7 +39,8 @@ def main():
     for k in ("ROS_LOCALHOST_ONLY","LIBGL_ALWAYS_SOFTWARE","LIBGL_ALWAYS_INDIRECT","MESA_LOADER_DRIVER_OVERRIDE"):env.pop(k,None)
     gui=env.copy()
     if not a.gpu_gui:gui.update(GALLIUM_DRIVER="llvmpipe",LIBGL_ALWAYS_SOFTWARE="1");gui.pop("MESA_D3D12_DEFAULT_ADAPTER_NAME",None)
-    rec=dict(scenario=a.scenario,table=a.table,software_gui=not a.gpu_gui,exit={},captures=[])
+    if a.compact_gui:gui.update(LP_NUM_THREADS="2")
+    rec=dict(scenario=a.scenario,table=a.table,software_gui=not a.gpu_gui,compact_gui=a.compact_gui,exit={},captures=[])
     procs={};logs={}
     def start(name,argv,e=env):
         f=(out/(name+".log")).open("w");logs[name]=f
@@ -75,7 +78,9 @@ def main():
             subprocess.run(["g++","-O2",str(ROOT/"gazebo_demo/p08/native_probe.cc"),"-o",str(out/"native_probe"),*flags],check=True,timeout=30)
         start("server",["gz","sim","-r","-s","-v","2",str(out/"restaurant.sdf")])
         time.sleep(2)
-        start("gui",["gz","sim","-g","-v","2"],gui)
+        gui_args=["gz","sim","-g","-v","2"]
+        if a.compact_gui:gui_args+=["--render-engine-gui","ogre","--gui-config",str(ROOT/"gazebo_demo/p08/compact_gui.config")]
+        start("gui",gui_args,gui)
         start("bridge",["ros2","launch",str(ROOT/"gazebo_demo/p08/spawn.launch.py"),f"model_path:={out/'model.sdf'}",f"embedded:={str(a.light_visual).lower()}"])
         if a.diagnostic:
             start("native_probe",[str(out/"native_probe"),str(out/"native.csv")])
