@@ -2,7 +2,7 @@
 import argparse,hashlib,json,os,re,signal,subprocess,sys,time
 from pathlib import Path
 from gazebo_demo.p07.d10_profile import make_model
-from .scene import make_scene,reduce_camera_resolution,configure_lidar_rate,configure_physics_step
+from .scene import make_scene,reduce_camera_resolution,configure_lidar_rate,configure_physics_step,lightweight_visual_model
 ROOT=Path(__file__).resolve().parents[2]
 SCENARIOS=("normal","stop","sensor","service_timeout","duplicate","close")
 def main():
@@ -12,6 +12,7 @@ def main():
     p.add_argument("--lidar-hz",type=int,choices=(10,20),default=10)
     p.add_argument("--diagnostic",action="store_true")
     p.add_argument("--step-ms",type=int,choices=(1,2),default=1)
+    p.add_argument("--light-visual",action="store_true")
     a=p.parse_args();out=a.out.resolve()
     # No concurrent simulation, and no global environment modification.
     ps=subprocess.check_output(["ps","-eo","comm,args"],text=True)
@@ -28,6 +29,8 @@ def main():
     profile.update(source_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),model_sha256=hashlib.sha256((out/"model.sdf").read_bytes()).hexdigest())
     make_scene(ROOT/"gazebo_demo/p05/restaurant.sdf",out/"restaurant.sdf")
     configure_physics_step(out/"restaurant.sdf",a.step_ms)
+    if a.light_visual:profile["light_visual_links"]=lightweight_visual_model(out/"model.sdf",out/"restaurant.sdf")
+    profile["model_sha256"]=hashlib.sha256((out/"model.sdf").read_bytes()).hexdigest()
     profile.update(step_ms=a.step_ms,world_sha256=hashlib.sha256((out/"restaurant.sdf").read_bytes()).hexdigest())
     (out/"model_profile.json").write_text(json.dumps(profile,indent=2)+"\n")
     env=os.environ.copy();env.update(ROS_DOMAIN_ID="93",ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",GZ_PARTITION=f"ch09_p08_{os.getpid()}",TURTLEBOT3_MODEL="waffle_pi",GZ_SIM_RESOURCE_PATH="/opt/ros/jazzy/share/turtlebot3_gazebo/models:"+env.get("GZ_SIM_RESOURCE_PATH",""),GALLIUM_DRIVER="d3d12",MESA_D3D12_DEFAULT_ADAPTER_NAME="NVIDIA",PYTHONUNBUFFERED="1")
@@ -67,13 +70,14 @@ def main():
                 rec["captures"].append(dict(kind=kind,window=wid,raw=True))
             except Exception as e:rec["captures"].append(dict(kind=kind,raw=False,error=repr(e)))
     try:
-        start("server",["gz","sim","-r","-s","-v","2",str(out/"restaurant.sdf")])
-        time.sleep(2)
-        start("gui",["gz","sim","-g","-v","2"],gui)
-        start("bridge",["ros2","launch",str(ROOT/"gazebo_demo/p08/spawn.launch.py"),f"model_path:={out/'model.sdf'}"])
         if a.diagnostic:
             flags=subprocess.check_output(["pkg-config","--cflags","--libs","gz-transport13","gz-msgs10"],text=True).split()
             subprocess.run(["g++","-O2",str(ROOT/"gazebo_demo/p08/native_probe.cc"),"-o",str(out/"native_probe"),*flags],check=True,timeout=30)
+        start("server",["gz","sim","-r","-s","-v","2",str(out/"restaurant.sdf")])
+        time.sleep(2)
+        start("gui",["gz","sim","-g","-v","2"],gui)
+        start("bridge",["ros2","launch",str(ROOT/"gazebo_demo/p08/spawn.launch.py"),f"model_path:={out/'model.sdf'}",f"embedded:={str(a.light_visual).lower()}"])
+        if a.diagnostic:
             start("native_probe",[str(out/"native_probe"),str(out/"native.csv")])
         start("controller",[sys.executable,"-m","gazebo_demo.p08.controller",str(out/"controller"),"--scenario",a.scenario])
         start("ui",[sys.executable,"-m","gazebo_demo.p08.order_ui",str(out/"ui"),"--table",a.table,"--auto",a.scenario])

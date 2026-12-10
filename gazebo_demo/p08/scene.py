@@ -46,3 +46,32 @@ def configure_physics_step(world, step_ms):
     if e is None or float(e.text)!=.001:raise ValueError("unexpected physics baseline")
     e.text=str(step_ms/1000)
     t.write(world,encoding="utf-8",xml_declaration=True)
+
+
+def lightweight_visual_model(model,world):
+    """P08 visual-only profile, embed at HOME before GUI discovery."""
+    import copy
+    model=Path(model);world=Path(world);t=ET.parse(model)
+    root=t.getroot().find("model");changed=[]
+    for link in root.findall("link"):
+        for visual in link.findall("visual"):
+            if visual.find("geometry/mesh") is None:continue
+            collision=link.find("collision")
+            if collision is None or collision.find("geometry") is None:raise ValueError("visual without known collision shape")
+            visual.remove(visual.find("geometry"));visual.append(copy.deepcopy(collision.find("geometry")))
+            old=visual.find("pose")
+            if old is not None:visual.remove(old)
+            pose=collision.find("pose")
+            if pose is not None:visual.insert(0,copy.deepcopy(pose))
+            if link.get("name")=="base_link":
+                mat=visual.find("material")
+                for key in ("ambient","diffuse"):
+                    item=mat.find(key)
+                    if item is None:item=ET.SubElement(mat,key)
+                    item.text="0.08 0.55 0.62 1"
+            changed.append(link.get("name"))
+    if set(changed)!={"base_link","base_scan","wheel_left_link","wheel_right_link"}:raise ValueError("unexpected mesh set")
+    root.set("name","waffle_pi");root.find("pose").text="-1.65 0 0.01 0 0 0"
+    t.write(model,encoding="utf-8",xml_declaration=True)
+    w=ET.parse(world);w.getroot().find("world").append(copy.deepcopy(root));w.write(world,encoding="utf-8",xml_declaration=True)
+    return changed
