@@ -1,0 +1,19 @@
+name: Ch09 P07-01 contract CI
+on:
+  push:
+    branches: ['ci/ch09-p07-01']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: sha256sum -c gazebo_demo/p07_01/CI_SOURCE_SHA256SUMS
+      - working-directory: gazebo_demo/p07_01
+        run: |
+          python3 -m unittest -v test_contract
+          python3 -m py_compile model.py nodes.py run_demo.py
+      - run: echo 'Pure Python and static check only; actual ROS/Gazebo GUI acceptance is separate.'
