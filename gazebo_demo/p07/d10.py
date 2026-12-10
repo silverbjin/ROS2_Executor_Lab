@@ -9,7 +9,7 @@ from sensor_msgs.msg import LaserScan,Image
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
 from .common import *
-from .model import safe_speed,mean_sample
+from .model import safe_speed,mean_sample,SCAN_TTL,ODOM_TTL
 from .d09 import Kitchen,SERVICE
 
 class Order(Node):
@@ -31,10 +31,12 @@ class Serve(Node):
         self.timer=self.create_timer(.02,self.control)
         self.status_timer=self.create_timer(.2,self.status)
     def on_order(self,m):
-        if m.data=="T01":self.order_at=time.monotonic()
+        if m.data=="T01":
+            self.order_at=time.monotonic();self.t.event("order_rx",at=self.order_at)
     def on_scan(self,m):
         d=front_distance(m.ranges,m.angle_min,m.angle_increment,m.range_min,m.range_max)
         self.scan=None if d is None else (d,time.monotonic())
+        self.t.event("scan_rx",distance=d,at=None if self.scan is None else self.scan[1],stamp=m.header.stamp.sec+m.header.stamp.nanosec/1e9)
     def on_image(self,m):
         if m.data:
             avg=mean_sample(m.data)
@@ -42,6 +44,9 @@ class Serve(Node):
             self.t.event("image",encoding=m.encoding,width=m.width,height=m.height,sample_mean=avg)
     def transition(self,s):
         if s!=self.state:self.state=s;self.t.event("state",state=s)
+    def fault(self,reason,now):
+        self.t.event("fault",reason=reason,now=now,scan_age=None if self.scan is None else now-self.scan[1],scan_distance=None if self.scan is None else self.scan[0],odom_age=now-self.a.odom_at,order_age=None if self.order_at is None else now-self.order_at,image_age=None if self.image_at is None else now-self.image_at,move_age=now-getattr(self,"started_at",now),sim_clock=self.a.clock)
+        self.transition("FAULT")
     def status(self):
         self.status_pub.publish(String(data=self.state));self.t.event("status",state=self.state)
     def control(self):
@@ -52,14 +57,17 @@ class Serve(Node):
             if self.state=="WAIT_KITCHEN" and self.future.done():
                 if self.future.result().success and self.image_at is not None and now-self.image_at<1.:
                     self.start=self.a.pose;self.started_at=now;self.transition("MOVE")
-                elif not self.future.result().success:self.transition("FAULT")
+                elif not self.future.result().success:self.fault("kitchen_rejected",now)
             if self.state=="MOVE":
                 if self.a.pose is not None and distance(self.start,self.a.pose)>=.15:self.transition("ARRIVED")
                 elif now-self.started_at>7 or self.order_at is None or now-self.order_at>.6 or self.image_at is None or now-self.image_at>1.:
-                    self.transition("FAULT")
+                    reason="move_timeout" if now-self.started_at>7 else "order_stale" if self.order_at is None or now-self.order_at>.6 else "image_stale"
+                    self.fault(reason,now)
                 else:
                     speed=safe_speed(now,self.scan,self.a.odom_at,limit=.95)
-                    if speed==0.:self.transition("FAULT")
+                    if speed==0.:
+                        reason="scan_missing" if self.scan is None else "scan_stale" if not 0<=now-self.scan[1]<=SCAN_TTL else "odom_stale" if not 0<=now-self.a.odom_at<=ODOM_TTL else "obstacle" if self.scan[0]<=.95 else "invalid_guard_input"
+                        self.fault(reason,now)
         send(self,self.pub,speed);self.last=speed;self.t.event("control",speed=speed,state=self.state)
 
 def d10(t):
