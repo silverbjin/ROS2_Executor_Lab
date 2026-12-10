@@ -42,3 +42,16 @@ class ProfileContract(unittest.TestCase):
         e.find(".//sensor[@type='gpu_lidar']/update_rate").text="20"
         self.assertEqual(E.tostring(E.parse(p).getroot()),E.tostring(e))
         with self.assertRaises(ValueError):configure_lidar_rate(p,30)
+
+class PhysicsProfileContract(unittest.TestCase):
+ def test_step_only(self):
+    import tempfile
+    from pathlib import Path
+    from xml.etree import ElementTree as E
+    from gazebo_demo.p08.scene import configure_physics_step
+    raw='<sdf><world><physics><max_step_size>0.001</max_step_size><real_time_factor>1</real_time_factor></physics><model name="table"><pose>1 2 0 0 0 0</pose></model></world></sdf>'
+    with tempfile.TemporaryDirectory() as tmp:
+        p=Path(tmp)/"world.sdf";p.write_text(raw);configure_physics_step(p,2)
+        expected=E.fromstring(raw);expected.find(".//max_step_size").text="0.002"
+        self.assertEqual(E.tostring(E.parse(p).getroot()),E.tostring(expected))
+        with self.assertRaises(ValueError):configure_physics_step(p,3)

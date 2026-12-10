@@ -2,7 +2,7 @@
 import argparse,hashlib,json,os,re,signal,subprocess,sys,time
 from pathlib import Path
 from gazebo_demo.p07.d10_profile import make_model
-from .scene import make_scene,reduce_camera_resolution,configure_lidar_rate
+from .scene import make_scene,reduce_camera_resolution,configure_lidar_rate,configure_physics_step
 ROOT=Path(__file__).resolve().parents[2]
 SCENARIOS=("normal","stop","sensor","service_timeout","duplicate","close")
 def main():
@@ -10,13 +10,15 @@ def main():
     p.add_argument("--scenario",choices=SCENARIOS,default="normal")
     p.add_argument("--gpu-gui",action="store_true")
     p.add_argument("--lidar-hz",type=int,choices=(10,20),default=10)
+    p.add_argument("--diagnostic",action="store_true")
+    p.add_argument("--step-ms",type=int,choices=(1,2),default=1)
     a=p.parse_args();out=a.out.resolve()
     # No concurrent simulation, and no global environment modification.
     ps=subprocess.check_output(["ps","-eo","comm,args"],text=True)
     if any(re.match(r"\s*(gz|ruby|ros2)\s",l) and ("gz sim" in l or "ros2 launch" in l) for l in ps.splitlines()):raise RuntimeError("existing simulation")
     out.mkdir(parents=True,exist_ok=False)
     (out/"source_commit.txt").write_text(subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True))
-    paths=sorted((ROOT/"gazebo_demo/p08").glob("*.py"))+[ROOT/"gazebo_demo/p05/restaurant.sdf",ROOT/"gazebo_demo/p07/d10_profile.py",ROOT/"gazebo_demo/p07/common.py",ROOT/"gazebo_demo/p07/model.py",ROOT/"gazebo_demo/p05/model.py"]
+    paths=sorted((ROOT/"gazebo_demo/p08").glob("*.py"))+[ROOT/"gazebo_demo/p08/native_probe.cc"]+[ROOT/"gazebo_demo/p05/restaurant.sdf",ROOT/"gazebo_demo/p07/d10_profile.py",ROOT/"gazebo_demo/p07/common.py",ROOT/"gazebo_demo/p07/model.py",ROOT/"gazebo_demo/p05/model.py"]
     (out/"source.sha256").write_text("".join(hashlib.sha256(x.read_bytes()).hexdigest()+"  "+str(x.relative_to(ROOT))+"\n" for x in paths))
     src=Path("/opt/ros/jazzy/share/turtlebot3_gazebo/models/turtlebot3_waffle_pi/model.sdf")
     profile=make_model(src,out/"model.sdf",10)
@@ -25,6 +27,8 @@ def main():
     profile.update(camera_width=320,camera_height=240,lidar_hz=a.lidar_hz)
     profile.update(source_sha256=hashlib.sha256(src.read_bytes()).hexdigest(),model_sha256=hashlib.sha256((out/"model.sdf").read_bytes()).hexdigest())
     make_scene(ROOT/"gazebo_demo/p05/restaurant.sdf",out/"restaurant.sdf")
+    configure_physics_step(out/"restaurant.sdf",a.step_ms)
+    profile.update(step_ms=a.step_ms,world_sha256=hashlib.sha256((out/"restaurant.sdf").read_bytes()).hexdigest())
     (out/"model_profile.json").write_text(json.dumps(profile,indent=2)+"\n")
     env=os.environ.copy();env.update(ROS_DOMAIN_ID="93",ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",GZ_PARTITION=f"ch09_p08_{os.getpid()}",TURTLEBOT3_MODEL="waffle_pi",GZ_SIM_RESOURCE_PATH="/opt/ros/jazzy/share/turtlebot3_gazebo/models:"+env.get("GZ_SIM_RESOURCE_PATH",""),GALLIUM_DRIVER="d3d12",MESA_D3D12_DEFAULT_ADAPTER_NAME="NVIDIA",PYTHONUNBUFFERED="1")
     for k in ("ROS_LOCALHOST_ONLY","LIBGL_ALWAYS_SOFTWARE","LIBGL_ALWAYS_INDIRECT","MESA_LOADER_DRIVER_OVERRIDE"):env.pop(k,None)
@@ -67,6 +71,10 @@ def main():
         time.sleep(2)
         start("gui",["gz","sim","-g","-v","2"],gui)
         start("bridge",["ros2","launch",str(ROOT/"gazebo_demo/p08/spawn.launch.py"),f"model_path:={out/'model.sdf'}"])
+        if a.diagnostic:
+            flags=subprocess.check_output(["pkg-config","--cflags","--libs","gz-transport13","gz-msgs10"],text=True).split()
+            subprocess.run(["g++","-O2",str(ROOT/"gazebo_demo/p08/native_probe.cc"),"-o",str(out/"native_probe"),*flags],check=True,timeout=30)
+            start("native_probe",[str(out/"native_probe"),str(out/"native.csv")])
         start("controller",[sys.executable,"-m","gazebo_demo.p08.controller",str(out/"controller"),"--scenario",a.scenario])
         start("ui",[sys.executable,"-m","gazebo_demo.p08.order_ui",str(out/"ui"),"--table",a.table,"--auto",a.scenario])
         begin=time.monotonic();last_capture=0.
@@ -91,7 +99,7 @@ def main():
         if "error" in rec:
             try:subprocess.run(["gz","service","-s","/world/default/control","--reqtype","gz.msgs.WorldControl","--reptype","gz.msgs.Boolean","--timeout","2000","--req","pause: true"],env=env,capture_output=True,timeout=4)
             except Exception:pass
-        stop("ui");stop("controller");stop("bridge")
+        stop("ui");stop("controller");stop("native_probe");stop("bridge")
         try:
             r=subprocess.run(["gz","service","-s","/server_control","--reqtype","gz.msgs.ServerControl","--reptype","gz.msgs.Boolean","--timeout","3000","--req","stop: true"],env=env,capture_output=True,text=True,timeout=7)
             (out/"server_control.log").write_text(r.stdout+r.stderr);rec["server_control_rc"]=r.returncode

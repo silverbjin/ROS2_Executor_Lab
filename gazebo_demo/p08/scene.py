@@ -36,3 +36,13 @@ def configure_lidar_rate(model, hz):
     if len(nodes)!=1 or nodes[0].text!="10":raise ValueError("unexpected lidar schema")
     nodes[0].text=str(hz)
     t.write(model,encoding="utf-8",xml_declaration=True)
+
+
+def configure_physics_step(world, step_ms):
+    """Isolated P08 timing candidate; preserve collisions and sensor configuration."""
+    if step_ms not in (1,2):raise ValueError("unsupported physics step")
+    world=Path(world);t=ET.parse(world)
+    e=t.find(".//world/physics/max_step_size")
+    if e is None or float(e.text)!=.001:raise ValueError("unexpected physics baseline")
+    e.text=str(step_ms/1000)
+    t.write(world,encoding="utf-8",xml_declaration=True)

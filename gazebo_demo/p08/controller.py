@@ -69,9 +69,10 @@ class Controller(Node):
             self.snap=replace(self.snap,pose=pose,odom_at=time.monotonic())
         self.t.event("odom",pose=pose,stamp=m.header.stamp.sec+m.header.stamp.nanosec/1e9)
     def scan_cb(self,m):
+        entry_ns=time.monotonic_ns()
         val=scan_clearances(m.ranges,m.angle_min,m.angle_increment,m.range_min,m.range_max)
         with self.lock:self.snap=replace(self.snap,scan=val,scan_at=time.monotonic())
-        self.t.event("scan",clearances=val,stamp=m.header.stamp.sec+m.header.stamp.nanosec/1e9)
+        self.t.event("scan",entry_ns=entry_ns,clearances=val,stamp=m.header.stamp.sec+m.header.stamp.nanosec/1e9)
     def image_cb(self,m):
         if m.data:
             with self.lock:self.image=(m.data,time.monotonic(),m.width,m.height,m.encoding)
