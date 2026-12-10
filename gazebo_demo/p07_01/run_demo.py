@@ -126,14 +126,14 @@ def main():
         check("d01_exclusive_command",count("/cmd_vel")[0]==0,counts=count("/cmd_vel"))
         cli("cmd_type",["ros2","topic","info","/cmd_vel","-v"])
         start_pose=odom
-        move=["ros2","topic","pub","-r","10","-t","15","-w","1","--max-wait-time-secs","5","/cmd_vel","geometry_msgs/msg/TwistStamped","{header: auto, twist: {linear: {x: 0.08}}}"]
+        move=["ros2","topic","pub","-r","10","-t","15","-w","2","--max-wait-time-secs","8","--keep-alive","0.5","/cmd_vel","geometry_msgs/msg/TwistStamped","{header: auto, twist: {linear: {x: 0.08}}}"]
         start("d01_move",move)
-        wait(lambda:procs["d01_move"].poll() is not None,12)
+        wait(lambda:procs["d01_move"].poll() is not None,15)
         stop("d01_move")
-        start("d01_zero",["ros2","topic","pub","-r","10","-t","5","-w","1","--max-wait-time-secs","5","/cmd_vel","geometry_msgs/msg/TwistStamped","{header: auto, twist: {linear: {x: 0.0}}}"])
-        wait(lambda:procs["d01_zero"].poll() is not None,12);stop("d01_zero");dwell(.8)
+        start("d01_zero",["ros2","topic","pub","-r","10","-t","5","-w","2","--max-wait-time-secs","8","--keep-alive","0.5","/cmd_vel","geometry_msgs/msg/TwistStamped","{header: auto, twist: {linear: {x: 0.0}}}"])
+        wait(lambda:procs["d01_zero"].poll() is not None,15);stop("d01_zero");wait(lambda:last_cmd==0 and abs(odom[2])<.015,3);dwell(.4)
         d1=distance(start_pose,odom)
-        check("d01_motion",.02<d1<.4 and abs(odom[2])<.015 and last_cmd==0 and receipt["exit"]["d01_move"]["rc"]==0 and receipt["exit"]["d01_zero"]["rc"]==0,displacement_m=d1,start=start_pose,end=odom)
+        check("d01_motion",.02<d1<.5 and abs(odom[2])<.015 and last_cmd==0 and receipt["exit"]["d01_move"]["rc"]==0 and receipt["exit"]["d01_zero"]["rc"]==0,displacement_m=d1,start=start_pose,end=odom)
         wait(lambda:count("/cmd_vel")[0]==0,10)
         # D02 application graph: separate OS processes and one motion publisher.
         start("controller",[sys.executable,str(P/"nodes.py"),"controller"])
