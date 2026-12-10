@@ -1,0 +1,14 @@
+# P05 음식점 정지 지연 데모 개발·검수 계획 R02
+- 기존 P04 pilot 원본과 기존 R02 인수 증거는 수정 금지. 신규 코드는 gazebo_demo/p05 아래 독립 관리.
+- 목표: 동일 출발점, World, Waffle Pi, 0.20m/s, 동일 LiDAR 거리 조건으로 비교.
+- 교육용 STOP은 실제 LiDAR 전방 거리 기준 1.02m에서 독립 관측 노드가 발행. 1.10m에서 2초 sleep 모사 작업 시작. 시뮬레이션 전용이며 실제 안전 제어 아님.
+- 제어 20ms, Single/Multi(4) 기본 그룹/Multi(4) 분리 그룹. STOP callback은 latch를 설정하고 즉시 zero TwistStamped를 발행. 작업 시작 후 STOP 요청이 실제로 들어왔는지 원본 시간순 검증.
+- 기존 Jazzy bridge/로봇 자산 재사용. 음식점 World는 로컬 SDF primitive로 구성하여 Fuel 다운로드 불필요. 동일 출발점은 시험별 Gazebo 재기동으로 보장; start odom 위치 및 scan 거리 확인. 카메라 분석은 모사.
+- 각 시험은 시간 제한, 실패 시 전체 시험 전용 프로세스 그룹 종료. STOP 요청 시점 odom(샘플 시차 기록), zero 명령 시각, 최종 odom, 속도 정착, 실제 센서 수신 및 callback interval 원본 보존. 3회/조건 순서 교대, 결과는 중앙값/개별 원본. 초기 1회/조건은 spike이며 최종 반복 gate와 구분.
+- 1. tests/test_contract.py: RED→GREEN (전방 LiDAR 유효값·각도, stop latch, interval/stop evidence).
+- 2. model.py: 순수 함수와 제어 상태, 테스트 통과.
+- 3. restaurant.sdf: 독립 world, static obstacle/table, spawn (0,0). XML 구조 검수.
+- 4. stop_demo.py: 관측 노드와 실험 controller의 executor 분리; bounded startup/stop/cleanup; 실행 코드·실제 원본 저장.
+- 5. run_matrix.sh: ROS domain/GZ partition isolation, per-trial clean start, SHA pin, 로그 및 종료 상태. 실제 Owner WSL2 검수, GUI 육안/스크린샷/RTF 별도.
+- 6. 원본 재계산 및 commit; FAIL/HOLD/NOT_RUN 보존. main 병합 금지.
+- P06 이후는 위 단계의 실증 증거를 계승. 원문 50ms 인지 과부하 및 0.5초 scan sleep, Reentrant, Future, race 등 D00~D10 전수 검증은 별도 단계.
