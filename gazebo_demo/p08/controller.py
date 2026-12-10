@@ -28,6 +28,7 @@ class Controller(Node):
         self.state="IDLE";self.reason="";self.job=None;self.table=None;self.started=None
         self.request_at=None;self.target=None;self.terminal_at=None;self.last=(0.,0.)
         self.progress_at=None;self.progress_pose=None;self.arrival_at=None;self.status_count=0
+        self.last_control_at=None;self.control_gap_ms=None;self.control_max_ms=0.
         self.group_control=MutuallyExclusiveCallbackGroup();self.group_sensor=MutuallyExclusiveCallbackGroup()
         self.group_image=MutuallyExclusiveCallbackGroup();self.group_service=MutuallyExclusiveCallbackGroup()
         self.group_order=MutuallyExclusiveCallbackGroup();self.group_status=MutuallyExclusiveCallbackGroup()
@@ -99,6 +100,10 @@ class Controller(Node):
         # State machine and snapshot read protected together; no blocking service or image work here.
         with self.lock:
             now=time.monotonic();s=self.snap
+            if self.last_control_at is not None:
+                self.control_gap_ms=(now-self.last_control_at)*1000
+                if self.state in ("TO_TABLE","AT_TABLE","RETURN_HOME"):self.control_max_ms=max(self.control_max_ms,self.control_gap_ms)
+            self.last_control_at=now
             if getattr(self,"stop_requested",False) and self.state not in TERMINAL:self.transition("STOPPED","operator_stop")
             if self.state=="IDLE" and self.job is not None:
                 if self.client.service_is_ready():
@@ -142,7 +147,8 @@ class Controller(Node):
             self.t.event("control",state=self.state,v=v,w=w,reason=self.reason,pose=s.pose,scan=s.scan,scan_age=None if s.scan_at is None else now-s.scan_at,odom_age=None if s.odom_at is None else now-s.odom_at,image_age=None if s.image_at is None else now-s.image_at,order_age=None if s.order_at is None else now-s.order_at)
     def status(self):
         with self.lock:
-            d=dict(state=self.state,reason=self.reason,table=self.table,pose=self.snap.pose,scan=self.snap.scan,command=self.last)
+            now=time.monotonic();s=self.snap
+            d=dict(state=self.state,reason=self.reason,table=self.table,pose=s.pose,scan=s.scan,command=self.last,control_gap_ms=self.control_gap_ms,control_max_ms=self.control_max_ms,scan_age_ms=None if s.scan_at is None else (now-s.scan_at)*1000,image_age_ms=None if s.image_at is None else (now-s.image_at)*1000)
         self.status_pub.publish(String(data=json.dumps(d)));self.status_count+=1;self.t.event("status",**d)
 
 def main():
