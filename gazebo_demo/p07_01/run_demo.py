@@ -13,6 +13,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("out",type=pathlib.Path)
     p.add_argument("--software",action="store_true")
+    p.add_argument("--software-gui",action="store_true",help="isolated GUI fallback; preserve GPU server unless --software is set")
     p.add_argument("--stage",choices=("all","motion"),default="all",help="motion reuses independently verified graph evidence")
     args=p.parse_args()
     out=args.out.resolve();out.mkdir(parents=True,exist_ok=False)
@@ -32,11 +33,12 @@ def main():
     os.environ.update({k:v for k,v in env.items() if k.startswith(("ROS_","GZ_"))})
     os.environ.pop("ROS_LOCALHOST_ONLY",None)
     procs={};files={};receipt={"exit":{},"checks":{},"software":args.software,"stage":args.stage}
+    receipt["software_gui"]=args.software_gui
     rows=[];node=None;odom=None;last_cmd=None
     def event(e,**kw):rows.append(dict(ns=time.monotonic_ns(),event=e,**kw))
-    def start(name,argv):
+    def start(name,argv,process_env=None):
         files[name]=(out/(name+".log")).open("w")
-        q=subprocess.Popen(argv,env=env,cwd=P,stdout=files[name],stderr=subprocess.STDOUT,start_new_session=True)
+        q=subprocess.Popen(argv,env=process_env if process_env is not None else env,cwd=P,stdout=files[name],stderr=subprocess.STDOUT,start_new_session=True)
         procs[name]=q;event("process_start",name=name,pid=q.pid)
     def stop(name,send=True):
         if name not in procs:return
@@ -84,7 +86,11 @@ def main():
     try:
         start("server",["gz","sim","-r","-s","-v","2",str(P.parent/"p05/restaurant.sdf")])
         time.sleep(2)
-        start("gui",["gz","sim","-g","-v","2"])
+        gui_env=env.copy()
+        if args.software_gui:
+            gui_env.update(GALLIUM_DRIVER="llvmpipe",LIBGL_ALWAYS_SOFTWARE="1")
+            gui_env.pop("MESA_D3D12_DEFAULT_ADAPTER_NAME",None)
+        start("gui",["gz","sim","-g","-v","2"],gui_env)
         start("bridge",["ros2","launch","turtlebot3_gazebo","spawn_turtlebot3.launch.py","x_pose:=0.0","y_pose:=0.0"])
         rclpy.init();node=Node("ch09_audit")
         subs=[node.create_subscription(Odometry,"/odom",on_odom,qos_profile_sensor_data),
@@ -115,9 +121,20 @@ def main():
             cli("chatter_info",["ros2","topic","info","/chatter","-v"])
             cli("chatter_echo",["ros2","topic","echo","/chatter","--once"])
             # hz is a streaming tool; use a bounded process, preserve stdout after SIGINT.
-            start("chatter_hz",["ros2","topic","hz","/chatter","--wall-time","--spin-time","2"])
-            dwell(7);stop("chatter_hz")
-            check("chatter_hz","average rate" in logtext("chatter_hz"))
+            for hz_attempt in range(1,3):
+                hz_name=f"chatter_hz_attempt_{hz_attempt}"
+                start(hz_name,["ros2","topic","hz","/chatter","--wall-time","--spin-time","5","--window","2"])
+                try:
+                    deadline=time.monotonic()+18
+                    while time.monotonic()<deadline:
+                        rclpy.spin_once(node,timeout_sec=.05)
+                        if "average rate" in logtext(hz_name) or procs[hz_name].poll() is not None:break
+                finally:
+                    stop(hz_name)
+                hz_text=logtext(hz_name)
+                if "average rate" in hz_text:break
+            (out/"chatter_hz.log").write_text(hz_text)
+            check("chatter_hz","average rate" in hz_text,attempts=hz_attempt)
             start("rqt_graph",["ros2","run","rqt_graph","rqt_graph"])
             dwell(3)
             check("rqt_process_alive",procs["rqt_graph"].poll() is None)
@@ -131,6 +148,7 @@ def main():
             before=sum(r["event"]=="chatter" for r in rows);dwell(2)
             check("publisher_remove",sum(r["event"]=="chatter" for r in rows)==before and procs["listener_cpp"].poll() is None and "listener" in graph(),counts=count("/chatter"),nodes=graph())
             stop("listener_cpp")
+        check("pre_motion_simulator_alive",all(procs[k].poll() is None for k in ("server","gui","bridge")))
         # D01 bounded real CLI velocity; no other command publisher.
         check("d01_exclusive_command",count("/cmd_vel")[0]==0,counts=count("/cmd_vel"))
         cli("cmd_type",["ros2","topic","info","/cmd_vel","-v"])
@@ -166,6 +184,7 @@ def main():
         check("d02_order_loss",.02<d2<.5 and abs(odom[2])<.015 and last_cmd==0 and procs["controller"].poll() is None,displacement_m=d2,after_exit_zero_ms=zero,start=start_pose,end=odom,nodes=graph())
         check("total_motion_bound",math.hypot(*odom[:2])<.8,x=odom[0],y=odom[1])
         stop("controller");stop("rqt_graph")
+        check("functional_end_simulator_alive",all(procs[k].poll() is None for k in ("server","gui","bridge")))
     except Exception as exc:receipt["error"]=repr(exc)
     finally:
         for name in ("order","monitor","controller","d01_move","d01_zero","chatter_hz","talker","listener_cpp","listener_py","rqt_graph","bridge"):
