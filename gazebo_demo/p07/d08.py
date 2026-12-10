@@ -11,10 +11,10 @@ class Race(Node):
         self.t=t;self.locked=locked;self.state=(0,0);self.lock=threading.Lock()
         self.barrier=threading.Barrier(2,timeout=3)
         self.groups=[MutuallyExclusiveCallbackGroup(),MutuallyExclusiveCallbackGroup()]
-        self.timers=[self.create_timer(.1,lambda i=i:self.update(i),callback_group=self.groups[i]) for i in range(2)]
-        for timer in self.timers:timer.cancel()
+        self.demo_timers=[self.create_timer(.1,lambda i=i:self.update(i),callback_group=self.groups[i]) for i in range(2)]
+        for timer in self.demo_timers:timer.cancel()
     def update(self,i):
-        self.timers[i].cancel()
+        self.demo_timers[i].cancel()
         self.t.event("race_start",task=i)
         if self.locked:
             self.barrier.wait()
@@ -33,7 +33,7 @@ def d08(t,locked):
     for x in (a,n):ex.add_node(x)
     try:
         ready(ex,a);stationary(ex,a)
-        for timer in n.timers:timer.reset()
+        for timer in n.demo_timers:timer.reset()
         wait(ex,lambda:sum(r["event"]=="race_end" for r in t.rows)==2,5)
         require(n.state==((2,20) if locked else (1,10)),"unexpected compound state")
         return dict(locked=locked,expected=[2,20],actual=list(n.state),

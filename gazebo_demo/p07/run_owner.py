@@ -8,6 +8,7 @@ GROUPS={
 }
 def main():
     p=argparse.ArgumentParser();p.add_argument("out",type=pathlib.Path);p.add_argument("--group",choices=["all",*GROUPS],default="all")
+    p.add_argument("--stages",nargs="+",choices=[s for seq in GROUPS.values() for s in seq],help="run only selected stages, preserving successful evidence")
     a=p.parse_args()
     ps=subprocess.check_output(["ps","-eo","comm,args"],text=True)
     if any(re.match(r"\s*(gz|ruby|ros2)\s",l) and ("gz sim" in l or "ros2 launch" in l) for l in ps.splitlines()):
@@ -19,6 +20,8 @@ def main():
     result={}
     for group,stages in GROUPS.items():
         if a.group not in ("all",group):continue
+        stages=[s for s in stages if a.stages is None or s in a.stages]
+        if not stages:continue
         env=os.environ.copy()
         env.update(ROS_DOMAIN_ID="92",ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",GZ_PARTITION=f"ch09_p07_{os.getpid()}_{group}",TURTLEBOT3_MODEL="waffle_pi",GZ_SIM_RESOURCE_PATH="/opt/ros/jazzy/share/turtlebot3_gazebo/models:"+env.get("GZ_SIM_RESOURCE_PATH",""),GALLIUM_DRIVER="d3d12",MESA_D3D12_DEFAULT_ADAPTER_NAME="NVIDIA",PYTHONUNBUFFERED="1")
         env.pop("ROS_LOCALHOST_ONLY",None);env.pop("LIBGL_ALWAYS_SOFTWARE",None)
@@ -67,7 +70,7 @@ def main():
             (g/"receipt.json").write_text(json.dumps(rec,indent=2)+"\n")
             result[group]=rec
     (out/"receipt.json").write_text(json.dumps(result,indent=2)+"\n")
-    passed=all("error" not in r and all(x["rc"]==0 for x in r["stages"].values()) and len(r["stages"])==len(GROUPS[g]) for g,r in result.items())
+    passed=bool(result) and all("error" not in r and all(x["rc"]==0 for x in r["stages"].values()) and len(r["stages"])==len([s for s in GROUPS[g] if a.stages is None or s in a.stages]) for g,r in result.items())
     print("FUNCTIONAL",passed,flush=True)
     return int(not passed)
 if __name__=="__main__":sys.exit(main())

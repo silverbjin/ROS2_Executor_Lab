@@ -10,8 +10,8 @@ SERVICE="/ch09/kitchen_ready"
 class Kitchen(Node):
     def __init__(self,t):
         super().__init__("ch09_kitchen");self.t=t
-        self.srv=self.create_service(Trigger,SERVICE,self.handle)
-    def handle(self,request,response):
+        self.srv=self.create_service(Trigger,SERVICE,self.on_request)
+    def on_request(self,request,response):
         self.t.event("server_received");response.success=True;response.message="ready"
         self.t.event("server_return");return response
 

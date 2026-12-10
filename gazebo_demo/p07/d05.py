@@ -15,8 +15,8 @@ class MultiRate(Node):
         self.worker=ThreadPoolExecutor(max_workers=1) if mode=="worker" else None
         self.pub=self.create_publisher(TwistStamped,"/cmd_vel",10)
         self.sub=self.create_subscription(LaserScan,"/scan",self.on_scan,qos_profile_sensor_data)
-        self.timers=[self.create_timer(.02,self.control),self.create_timer(.05,self.request),self.create_timer(1.,self.status)]
-        for timer in self.timers:timer.cancel()
+        self.demo_timers=[self.create_timer(.02,self.control),self.create_timer(.05,self.request),self.create_timer(1.,self.status)]
+        for timer in self.demo_timers:timer.cancel()
     def on_scan(self,m):self.snapshot=tuple(m.ranges)
     def control(self):
         send(self,self.pub,0.);self.t.event("control")
@@ -43,9 +43,9 @@ def d05(t,mode):
         ready(ex,a);stationary(ex,a)
         wait(ex,lambda:n.snapshot is not None and n.pub.get_subscription_count()==1)
         start_sim=a.clock;start=time.monotonic()
-        for timer in n.timers:timer.reset()
+        for timer in n.demo_timers:timer.reset()
         spin_for(ex,3.2)
-        for timer in n.timers:timer.cancel()
+        for timer in n.demo_timers:timer.cancel()
         if n.worker:n.worker.shutdown(wait=True)
         result=dict(mode=mode,control_count=sum(r["event"]=="control" for r in t.rows),
                     max_control_ms=max(gaps(t.rows,"control")),requests=sum(r["event"]=="request" for r in t.rows),
@@ -58,6 +58,6 @@ def d05(t,mode):
         else:require(result["coalesced"]>0 and result["control_count"]>100,"worker/coalescing not observed")
         return result
     finally:
-        for timer in n.timers:timer.cancel()
+        for timer in n.demo_timers:timer.cancel()
         if n.worker:n.worker.shutdown(wait=True)
         send(n,n.pub,0.);destroy(ex,n,a)
