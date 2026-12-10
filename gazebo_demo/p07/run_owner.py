@@ -9,6 +9,7 @@ GROUPS={
 def main():
     p=argparse.ArgumentParser();p.add_argument("out",type=pathlib.Path);p.add_argument("--group",choices=["all",*GROUPS],default="all")
     p.add_argument("--stages",nargs="+",choices=[s for seq in GROUPS.values() for s in seq],help="run only selected stages, preserving successful evidence")
+    p.add_argument("--software-gui",action="store_true",help="isolated GUI renderer fallback; server remains GPU")
     a=p.parse_args()
     ps=subprocess.check_output(["ps","-eo","comm,args"],text=True)
     if any(re.match(r"\s*(gz|ruby|ros2)\s",l) and ("gz sim" in l or "ros2 launch" in l) for l in ps.splitlines()):
@@ -25,10 +26,10 @@ def main():
         env=os.environ.copy()
         env.update(ROS_DOMAIN_ID="92",ROS_AUTOMATIC_DISCOVERY_RANGE="LOCALHOST",GZ_PARTITION=f"ch09_p07_{os.getpid()}_{group}",TURTLEBOT3_MODEL="waffle_pi",GZ_SIM_RESOURCE_PATH="/opt/ros/jazzy/share/turtlebot3_gazebo/models:"+env.get("GZ_SIM_RESOURCE_PATH",""),GALLIUM_DRIVER="d3d12",MESA_D3D12_DEFAULT_ADAPTER_NAME="NVIDIA",PYTHONUNBUFFERED="1")
         env.pop("ROS_LOCALHOST_ONLY",None);env.pop("LIBGL_ALWAYS_SOFTWARE",None)
-        g=out/group;g.mkdir();procs={};files={};rec={"stages":{},"exit":{}}
-        def start(name,argv):
+        g=out/group;g.mkdir();procs={};files={};rec={"stages":{},"exit":{},"software_gui":a.software_gui}
+        def start(name,argv,process_env=None):
             f=(g/(name+".log")).open("w");files[name]=f
-            procs[name]=subprocess.Popen(argv,cwd=ROOT,env=env,stdout=f,stderr=subprocess.STDOUT,start_new_session=True)
+            procs[name]=subprocess.Popen(argv,cwd=ROOT,env=process_env if process_env is not None else env,stdout=f,stderr=subprocess.STDOUT,start_new_session=True)
         def stop(name,send=True):
             if name not in procs:return
             q=procs[name];forced=False
@@ -42,7 +43,11 @@ def main():
         try:
             start("server",["gz","sim","-r","-s","-v","2",str(ROOT/"gazebo_demo/p05/restaurant.sdf")])
             time.sleep(2)
-            start("gui",["gz","sim","-g","-v","2"])
+            gui_env=env.copy()
+            if a.software_gui:
+                gui_env.update(GALLIUM_DRIVER="llvmpipe",LIBGL_ALWAYS_SOFTWARE="1")
+                gui_env.pop("MESA_D3D12_DEFAULT_ADAPTER_NAME",None)
+            start("gui",["gz","sim","-g","-v","2"],gui_env)
             start("bridge",["ros2","launch","turtlebot3_gazebo","spawn_turtlebot3.launch.py","x_pose:=0.0","y_pose:=0.0"])
             for stage in stages:
                 f=(g/(stage+".log")).open("w")

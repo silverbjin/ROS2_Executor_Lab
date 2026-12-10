@@ -102,9 +102,16 @@ def main():
             wait(lambda:count("/chatter")[1]>=3,12)
             wait(lambda:"I heard" in logtext("listener_cpp") and "I heard" in logtext("listener_py"),10)
             check("cross_language", "I heard" in logtext("listener_cpp") and "I heard" in logtext("listener_py"),counts=count("/chatter"))
-            nlist=cli("nodes",["ros2","node","list","--no-daemon","--spin-time","2"])
-            tlist=cli("topics",["ros2","topic","list","-t","--no-daemon","--spin-time","2"])
-            check("cli_graph",all(x in nlist for x in ("/talker","/listener","/listener_py")) and "/chatter" in tlist and "/cmd_vel" in tlist)
+            # CLI creates a separate participant; readiness of audit does not prove CLI discovery.
+            # Keep each attempt's output; require exact node names in a bounded retry.
+            for attempt in range(1,4):
+                nlist=cli(f"nodes_attempt_{attempt}",["ros2","node","list","--no-daemon","--spin-time","5"],limit=15)
+                tlist=cli(f"topics_attempt_{attempt}",["ros2","topic","list","-t","--no-daemon","--spin-time","5"],limit=15)
+                graph_ok=set(("/talker","/listener","/listener_py")).issubset(nlist.splitlines()) and "/chatter" in tlist and "/cmd_vel" in tlist
+                if graph_ok:break
+            (out/"nodes.log").write_text(nlist)
+            (out/"topics.log").write_text(tlist)
+            check("cli_graph",graph_ok,attempts=attempt)
             cli("chatter_info",["ros2","topic","info","/chatter","-v"])
             cli("chatter_echo",["ros2","topic","echo","/chatter","--once"])
             # hz is a streaming tool; use a bounded process, preserve stdout after SIGINT.

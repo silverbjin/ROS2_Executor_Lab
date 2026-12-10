@@ -14,4 +14,9 @@ jobs:
       - run: sha256sum -c gazebo_demo/p07/CI_SOURCE_SHA256SUMS
       - run: python3 -m unittest -v gazebo_demo.p07.test_contract
       - run: python3 -m compileall -q gazebo_demo/p07
+      - run: sha256sum -c gazebo_demo/p07_01/CI_SOURCE_SHA256SUMS
+      - working-directory: gazebo_demo/p07_01
+        run: |
+          python3 -m unittest -v test_contract
+          python3 -m py_compile run_demo.py
       - run: echo 'Pure Python and source/static only. Actual Gazebo GUI, ROS services and executor behavior verified separately.'
