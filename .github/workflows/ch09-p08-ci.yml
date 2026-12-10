@@ -1,0 +1,16 @@
+name: Ch09 P08 contract
+on:
+  push:
+    branches: ['ci/ch09-p08']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: sha256sum -c gazebo_demo/p08/CI_SOURCE_SHA256SUMS
+      - run: python3 -m unittest -v gazebo_demo.p08.test_contract
+      - run: python3 -m compileall -q gazebo_demo/p08

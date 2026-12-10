@@ -1,0 +1,28 @@
+import math,unittest
+from gazebo_demo.p08.contract import *
+class Contract(unittest.TestCase):
+ def test_routes(self):
+    for t in TABLES:
+        self.assertGreater(route_clearance(t),1.1)
+        self.assertEqual(route(t)[1],(0.,0.))
+ def test_scan(self):
+    r=[math.inf]*360;r[0]=1.1;r[180]=.5
+    self.assertEqual(scan_clearances(r,0,math.pi/180,.12,3.5),(1.1,.5))
+    r[20]=math.nan
+    self.assertIsNone(scan_clearances(r,0,math.pi/180,.12,3.5))
+ def test_clear(self):
+    s=Snapshot((0,0,0,0,0),1,(1.2,.8),1,1,1)
+    self.assertIsNone(guard(1.1,s,.08,.2))
+    self.assertEqual(guard(1.4,s,.08,0),"odom_stale")
+ def test_stale(self):
+    self.assertEqual(guard(1.4,Snapshot((0,0,0,0,0),1.3,(1.2,.8),1,1.3,1.3),.08,0),"scan_stale")
+ def test_clearance(self):
+    self.assertEqual(guard(1,Snapshot((0,0,0,0,0),1,(.9,.5),1,1,1),.08,0),"front_clearance")
+    self.assertEqual(guard(1,Snapshot((0,0,0,0,0),1,(1.2,.39),1,1,1),0,.2),"footprint_clearance")
+ def test_motion(self):
+    self.assertEqual(command((0,0,0,0,0),(0,0),0),(0,0,True))
+    v,w,done=command((0,0,0,0,0),(0,1))
+    self.assertEqual(v,0);self.assertGreater(w,0);self.assertFalse(done)
+ def test_liveness(self):
+    self.assertEqual(guard(1,Snapshot((0,0,0,0,0),1,(1.2,.8),1,1,.3),.08,0),"order_stale")
+    self.assertEqual(guard(1.1,Snapshot((0,0,0,0,0),1,(1.2,.8),1,0,1),.08,0),"image_stale")
