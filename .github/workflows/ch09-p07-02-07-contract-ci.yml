@@ -1,0 +1,17 @@
+name: Ch09 P07-02-07 contract CI
+on:
+  push:
+    branches: ['ci/ch09-p07-02-07']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: sha256sum -c gazebo_demo/p07/CI_SOURCE_SHA256SUMS
+      - run: python3 -m unittest -v gazebo_demo.p07.test_contract
+      - run: python3 -m compileall -q gazebo_demo/p07
+      - run: echo 'Pure Python and source/static only. Actual Gazebo GUI, ROS services and executor behavior verified separately.'
