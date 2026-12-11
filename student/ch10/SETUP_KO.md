@@ -1,5 +1,8 @@
-# Ch10 환경·클론·빌드 가이드 R01
+# Ch10 환경·클론·빌드 가이드 R02 (초심자 상세판)
 P08-R02 S17~S19 / B00. Ubuntu 24.04 WSL2, ROS 2 Jazzy. 이번 장은 시뮬레이터 없는 독립 Topic 통신이며 GPU/GUI/Gazebo 설치는 필수 아님. 최초 OS/ROS 설치와 휴식은 180분 외 사전 준비. 신규 PC 초기 설치는 NOT_RUN.
+
+## 0. Windows와 Ubuntu 구별
+Windows PowerShell은 WSL 배포판 상태 확인용입니다. 아래 Linux 명령은 Ubuntu Bash에서 실행합니다. ROS 프로그램은 Ubuntu 쪽에서 실행하며 이번 실습은 Gazebo/GPU가 필요하지 않습니다. 신규 설치는 수업 전 준비입니다.
 
 ## 1. 사전 환경
 Windows PowerShell에서 wsl --status 및 wsl --list --verbose로 Ubuntu-24.04와 VERSION 2 확인. 미설치 시 https://learn.microsoft.com/windows/wsl/install 참고. 기존 배포판 삭제 금지. Ubuntu Bash에서:
@@ -31,6 +34,22 @@ printf 'CH10=%s\nRUNROOT=%s\n' "$CH10" "$RUNROOT"
 ~~~
 강사가 고정 SHA를 제공하면 복사 전에 그 SHA로 checkout하고 REPO_SHA를 기록한다. 원본 clone은 보존. mktemp는 매번 다른 폴더를 만든다. 새 터미널마다 다시 실행하지 않는다. 실제 CH10/RUNROOT/REPO/REPO_SHA를 메모한다.
 
+### 경로가 네 종류인 이유
+| 변수 | 역할 |
+|---|---|
+| REPO | 원본 복제본(수정 금지) |
+| REPO_SHA | 소스 버전 |
+| CH10 | 편집·빌드하는 작업 사본 |
+| RUNROOT | 실행 결과 및 제출 |
+export는 현재 Bash와 자식 프로세스에 값을 전달합니다. 새 탭이 기존 export를 공유한다고 가정하지 않습니다. 새 창에서 mktemp를 다시 실행하면 다른 폴더를 보게 됩니다. D에서 아래 값을 확인해 모든 창에 동일하게 설정합니다.
+
+~~~bash
+printf 'REPO=%s\nREPO_SHA=%s\nCH10=%s\nRUNROOT=%s\n' "$REPO" "$REPO_SHA" "$CH10" "$RUNROOT"
+ls "$CH10/ws/src"
+cat "$RUNROOT/source_commit.txt"
+~~~
+
+
 ## 3. 터미널 환경
 A=발행자, B=구독자, C=두 번째 구독자, D=관찰·편집. 새 터미널마다 아래 네 export의 예시 경로를 2절에서 얻은 자신의 실제 값으로 바꾼 뒤 실행한다.
 ~~~bash
@@ -47,6 +66,16 @@ set -o pipefail
 test -d "$CH10/ws/src" && test -d "$RUNROOT"
 echo $?
 ~~~
+예시의 한글 사용자/실제문자를 그대로 복사하지 말고 자신의 경로로 바꿉니다. 각 창에서 아래 값을 확인합니다.
+
+~~~bash
+printf '%s\n' "$REPO" "$REPO_SHA" "$CH10" "$RUNROOT"
+echo "$ROS_DISTRO $ROS_DOMAIN_ID $ROS_AUTOMATIC_DISCOVERY_RANGE"
+command -v ros2
+~~~
+
+jazzy 94 LOCALHOST 및 실제 ROS 경로를 확인합니다. 잘못된 값으로 실행하지 않습니다. domain은 발견/통신 그룹 구분이며 LOCALHOST는 보안 경계가 아닙니다.
+
 경로 test가 0인지 확인. 빌드 후 각 터미널에서 source "$CH10/ws/install/setup.bash" 실행. ROS 기본 환경은 underlay, 설치된 실습 패키지는 overlay. 새 터미널에서는 둘 다 필요.
 실물 로봇/외부 제어망 연결 금지. 다른 Ch09/로봇/시뮬레이터 작업이 없는 전용 환경에서 domain94 사용. LOCALHOST는 보안 경계가 아니다. 다른 작업과 충돌하면 중단하고 강사 보고. 실제 /cmd_vel로 remap 금지.
 ~~~bash
@@ -91,6 +120,13 @@ pwd는 현재 위치, ls는 목록, cd는 폴더 이동, cat은 내용 출력, n
 | FileExistsError | 새 결과·trace 경로 사용 |
 | 수신 없음 | node list→topic list -t→info -v→bounded echo/hz |
 | 종료 잔류 | 본인 Ctrl+C, 잔류 시 강사 보고; 전역 kill 금지 |
+### 오류가 발생했을 때
+1. 어느 창의 어느 명령인지, 실제 오류를 기록합니다.
+2. pwd, 네 변수, ROS 배포판과 domain/range를 확인합니다.
+3. 빌드 오류는 마지막 Summary뿐 아니라 처음 오류 행을 확인합니다.
+4. 노드가 없으면 빌드/overlay, 노드가 있으면 이름/타입/QoS/발견/콜백을 순서대로 확인합니다.
+5. 기존 결과를 보존하고 새 경로에 재시도합니다. 위험 조건은 중단하고 강사에게 보고합니다.
+
 실패/미실행은 FAIL/NOT_RUN으로 기록. 기존 참조 수치를 자신의 결과로 제출하지 않는다.
 
 다음 단계: [학생 데모](STUDENT_DEMO_GUIDE_KO.md) 및 [실습 B00~B06](STUDENT_LAB_GUIDE_KO.md).
