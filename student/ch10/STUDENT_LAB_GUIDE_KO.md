@@ -67,10 +67,19 @@ A는 실행 상태로 두고 D에서:
 ~~~bash
 ros2 node list
 ros2 topic list -t
-ros2 topic info /ch10/lesson/cmd_vel -v | tee "$RUNROOT/b01-info.txt"
+# Discovery가 수렴할 때까지 최대 10회 확인 (약 10초 + CLI 실행 시간).
+for attempt in $(seq 1 10); do
+  ros2 topic info /ch10/lesson/cmd_vel -v > "$RUNROOT/b01-info-$attempt.txt" 2>&1
+  cat "$RUNROOT/b01-info-$attempt.txt"
+  if grep -q 'Publisher count: 1' "$RUNROOT/b01-info-$attempt.txt"; then break; fi
+  sleep 1
+done
+# Publisher count: 1이 확인되지 않으면 아래 echo/hz로 이동하지 않는다.
 timeout -s INT 10s ros2 topic echo /ch10/lesson/cmd_vel --once | tee "$RUNROOT/b01-echo.txt"
 timeout -s INT 12s ros2 topic hz /ch10/lesson/cmd_vel --wall-time | tee "$RUNROOT/b01-hz.txt"
 ~~~
+최초 `Unknown topic`은 discovery/CLI graph 초기 수렴 중에도 발생할 수 있다. A의 프로세스가 살아 있고 발행 trace가 증가하는지 먼저 확인한 뒤 위 제한된 재확인을 수행한다. 끝까지 발견되지 않으면 A/D의 domain·LOCALHOST·overlay 및 프로세스 로그를 확인하고 FAIL로 기록한다. 재시도는 새 trace/출력 이름을 사용한다. `Unknown topic`을 무조건 정상으로 판정하거나 guard를 제거하지 않는다.
+
 echo의 기대값은 linear.x 0.2, angular.z 0.1, 나머지 네 값 0. hz의 average rate가 약20. 제한시간 도달 rc124는 wrapper의 의미이며 샘플이 없으면 성공 아님. echo/hz는 관찰용 구독자를 추가하므로 graph count 측정 시 종료한다. 
 A에서 Ctrl+C로 종료, D에서:
 ~~~bash
@@ -174,6 +183,7 @@ cat src/ch10_topic_cpp/CMakeLists.txt
 ~~~
 Node 상속, publisher 생성, 50ms wall timer/lambda와 tick, init/spin/shutdown을 Python과 각각 대응한다. 동일 토픽/타입/호환 QoS/발견 조건에서 상호운용 가능. 원문 C++는 .2/0이고 비교판은 .2/.1로 정규화. Python node clock과 C++ wall timer는 동일 개념이 아님. 실제 CPP 작성 필수 아님. 나머지 15분은 B01~B04 미완료를 먼저 복구; 완료한 학생은 [학생 데모 가이드](STUDENT_DEMO_GUIDE_KO.md) 2절 Q00/Q01을 선택. 추가 Q02 비교는 여유 있을 때만. 원문 Twist depth1/0.3초 지연은 twist_slow로 별도 선택; Int64와 같은 데이터 유실로 합치지 않는다. 4조건 12회 반복 의무 없음. 선택 미실행은 NOT_RUN이지 필수 실패 아님.
 ## B06 — 제출(10분)
+B00~B05 각 실습 종료 직후 결과표와 증거 파일명을 한 행씩 기록한다. 마지막 10분에 처음부터 로그를 다시 수집하지 않는다. B06에서는 누락 확인·자기 설명·종료 및 제출에 집중한다.
 D에서:
 ~~~bash
 nano "$RUNROOT/RESULT_REPORT.md"
