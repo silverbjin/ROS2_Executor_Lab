@@ -1,4 +1,5 @@
-# 1. 공통 환경·클론·빌드 가이드 (Ch09 R11)
+# 1. 공통 환경·클론·빌드 가이드 (Ch09 R11 소스 / R12 문서)
+처음 터미널을 사용한다면 [초심자 터미널 보조 가이드](BEGINNER_TERMINAL_KO.md)를 먼저 확인한다. 각 명령 성공 후 다음 단계로 이동하고, 이미 수행한 클론/추출은 반복하지 않는다.
 Ubuntu 24.04 WSL2 + ROS 2 Jazzy + Gazebo Harmonic + TurtleBot3 Waffle Pi. GPU 서버(d3d12/NVIDIA), software GUI 기준. 실물 로봇 사용 금지. 동일 PC에서 한 번에 한 실험만 실행한다. **새 학생 PC에서 처음 설치하는 전 과정은 미검수**이며 기존 환경은 삭제하거나 변경하지 않는다.
 
 ## 1-1. 수업 전 Windows/Ubuntu 준비
