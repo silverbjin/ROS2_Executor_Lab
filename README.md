@@ -1,6 +1,14 @@
 # ROS 2 Executor Lab — 학생 실습 및 공개 CI
 Ch09 V2 (R11 소스 / R12 초심자 가이드) · Ubuntu 24.04 WSL2 / ROS 2 Jazzy / Gazebo Harmonic / TurtleBot3 Waffle Pi. 교육용 시뮬레이션 전용.
 
+## Ch10 Topic 통신 — P08-R02 / P09-R01
+Ubuntu 24.04 WSL2 / ROS 2 Jazzy. Ch10 신규 실습은 로봇·Gazebo와 연결하지 않는 독립 Topic 통신이다. 180분 강의 + 180분 실습.
+1. [환경·클론·빌드](student/ch10/SETUP_KO.md)
+2. [학생용 데모 가이드 E01~E06](student/ch10/STUDENT_DEMO_GUIDE_KO.md)
+3. [180분 학생용 실습 가이드 B00~B06](student/ch10/STUDENT_LAB_GUIDE_KO.md)
+4. [CLI 장애 복구 상세 절차](student/ch10/B04_CLI_DEBUG_KO.md) · [결과 제출 양식](student/ch10/RESULT_TEMPLATE_KO.md)
+학생은 자신의 작업 사본에서 Python TODO를 작성한다. 제공된 골격의 NOT_READY는 의도적이며 완성 코드는 공개하지 않는다. P09 Owner WSL2의 골격 빌드/실행명/차단 및 발행 계측은 범위 한정 검수; 신규 학생 PC와 전체 리허설은 NOT_RUN. Ch09와 Ch10을 동시에 실행하지 않는다. 공개 범위는 Ch10의 독립 작성 학생 가이드 및 제공 소스에 한정하며 원본 강의안/원본 캡처/Private 솔루션/Owner 원본은 제외한다.
+
 ## 학생 시작하기
 1. [환경 설치·클론·빌드](student/ch09/SETUP_KO.md)
 2. [학생용 데모 가이드](student/ch09/STUDENT_DEMO_GUIDE_KO.md)
