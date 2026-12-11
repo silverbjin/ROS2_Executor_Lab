@@ -92,7 +92,7 @@ python3 "$CH10/tools/admit.py"
 cd "$CH10/ws"
 nano src/ch10_topic_py/ch10_topic_py/velocity_subscriber.py
 ~~~
-S1: create_subscription으로 Twist, TOPIC, on_cmd 함수 참조, depth 변수를 등록하고 객체를 self.sub에 보관. S2: on_cmd(msg)에서 제공된 trace/ordinal은 보존하고 CH10_QUIET가 1이 아닌 분기에 msg의 전진/회전 값을 단위와 함께 출력하는 logger 호출을 작성(해당 NotImplementedError 대체). S3: S1/S2 완료 후 main의 NOT_READY gate만 제거. H1: msg는 발행자 데이터의 복사된 수신 메시지이며 Node가 직접 tick을 호출하는 것이 아니다. H2: S26/S27 학생 예제의 callback 인자와 출력. H3: f-string에 숫자 필드 하나씩 넣어 확인. delay_s와 depth 검증 및 callback_entry/end는 그대로 유지.
+S1: create_subscription으로 Twist, TOPIC, on_cmd 함수 참조, depth 변수를 등록하고 객체를 self.sub에 보관. S2: on_cmd(msg)에서 제공된 trace/ordinal은 보존하고 CH10_QUIET가 1이 아닌 분기에 msg의 전진/회전 값을 단위와 함께 출력하는 logger 호출을 작성(해당 NotImplementedError 대체). S3: S1/S2 완료 후 main의 NOT_READY gate만 제거. H1: msg는 구독 콜백에 전달된 수신 메시지 객체이며 Node가 직접 tick을 호출하는 것이 아니다. H2: S26/S27 학생 예제의 callback 인자와 출력. H3: f-string에 숫자 필드 하나씩 넣어 확인. delay_s와 depth 검증 및 callback_entry/end는 그대로 유지.
 ~~~bash
 python3 -m py_compile src/ch10_topic_py/ch10_topic_py/velocity_subscriber.py
 diff -u "$REPO/student/ch10/ws/src/ch10_topic_py/ch10_topic_py/velocity_subscriber.py" src/ch10_topic_py/ch10_topic_py/velocity_subscriber.py > "$RUNROOT/b02.diff"
@@ -144,7 +144,7 @@ B:
 ~~~bash
 CH10_RUN_ID=b03 CH10_TRACE="$RUNROOT/b03-b.jsonl" ros2 run ch10_topic_py velocity_subscriber --ros-args -r __node:=subscriber_b
 ~~~
-D에서 info -v를 실행하고 1:1 기록. C:
+D에서 ros2 topic info /ch10/lesson/cmd_vel -v | tee "$RUNROOT/b03-one.txt" 를 실행하고 1:1 기록. C:
 ~~~bash
 CH10_RUN_ID=b03 CH10_TRACE="$RUNROOT/b03-c.jsonl" ros2 run ch10_topic_py velocity_subscriber --ros-args -r __node:=subscriber_c
 ~~~
@@ -160,7 +160,7 @@ wc -l "$RUNROOT/b03-b.jsonl" "$RUNROOT/b03-c.jsonl"
 grep -c '"event": "callback_entry"' "$RUNROOT/b03-b.jsonl"
 grep -c '"event": "callback_entry"' "$RUNROOT/b03-c.jsonl"
 ~~~
-C만 Ctrl+C; D에서 info -v 1:1 확인 및 B의 수신이 지속되는지 기록. A/B 종료, 본인 daemon stop 및 admit. 코드 복제 없이 node 이름만 다르게 실행한 이유를 설명. echo/hz 종료 후 graph 수를 기록한다. P04 기존 B/C 5초 각99는 참조. 모든 메시지의 수신이 항상 같다는 보장은 아니다.
+C만 Ctrl+C; D에서 ros2 topic info /ch10/lesson/cmd_vel -v | tee "$RUNROOT/b03-after.txt" 로 1:1 확인 및 B의 수신이 지속되는지 기록. A/B 종료, 본인 daemon stop 및 admit. 코드 복제 없이 node 이름만 다르게 실행한 이유를 설명. echo/hz 종료 후 graph 수를 기록한다. P04 기존 B/C 5초 각99는 참조. 모든 메시지의 수신이 항상 같다는 보장은 아니다.
 
 ## B04 — CLI로 발행하고 이름 장애를 해결(25분)
 별도 [CLI 장애 실습 가이드](B04_CLI_DEBUG_KO.md)의 정상→오류→복구 절차를 수행. B의 완성된 구독 노드를 유지하고 A의 publisher는 실행하지 않는다. CLI 자체가 Publisher이다. 실제 로봇 명령과 격리한다.
