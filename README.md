@@ -1,10 +1,11 @@
 # ROS 2 Executor Lab — 학생 실습 및 공개 CI
-Ch09 V2 (R11) · Ubuntu 24.04 WSL2 / ROS 2 Jazzy / Gazebo Harmonic / TurtleBot3 Waffle Pi. 교육용 시뮬레이션 전용.
+Ch09 V2 (R11 소스 / R12 초심자 가이드) · Ubuntu 24.04 WSL2 / ROS 2 Jazzy / Gazebo Harmonic / TurtleBot3 Waffle Pi. 교육용 시뮬레이션 전용.
 
 ## 학생 시작하기
 1. [환경 설치·클론·빌드](student/ch09/SETUP_KO.md)
 2. [학생용 데모 가이드](student/ch09/STUDENT_DEMO_GUIDE_KO.md)
 3. [180분 학생용 실습 가이드](student/ch09/STUDENT_LAB_GUIDE_KO.md)
+   - [초심자 터미널·오류 복구](student/ch09/BEGINNER_TERMINAL_KO.md) · [선택 로그 분석](student/ch09/TRACE_ANALYSIS_KO.md)
 4. [고정 학생 소스 ZIP R11](student/ch09/Ch09_Executor_Student_V2_R11.zip) 및 [SHA256](student/ch09/SHA256SUMS)
 
 ```bash
