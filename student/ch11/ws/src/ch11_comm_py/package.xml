@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>ch11_comm_py</name><version>0.1.0</version>
+  <description>Ch11 isolated communication education lab</description>
+  <maintainer email="maintainer@example.invalid">Ch11 course maintainer</maintainer>
+  <license>BSD-3-Clause</license>
+  <buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>rclpy</exec_depend><exec_depend>example_interfaces</exec_depend><exec_depend>rcl_interfaces</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>
