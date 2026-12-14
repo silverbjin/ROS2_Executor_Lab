@@ -126,7 +126,7 @@ ch08_run() {
 - 연계 S05~16 (상세 S04, S06, S07, S08, S66); B00/B01; 필수 TODO / B00 초기 제공 실행
 - 실무 문제: 설정값이 복사본에서만 바뀌거나 원본이 예기치 않게 변경되는 문제
 - 선수: int, double, main, cout, & · 입력: a,b=10, gain=0.5, p는 a 관찰
-- 읽기/시연 포인트: L4~6 선언, L7~14 주소·크기, L15~17 직접 대입/reset, L18 TODO, L19 결과
+- 읽기/시연 포인트: L5~7 선언, L8~15 주소·크기, L16~18 직접 대입/reset, L19 TODO, L20 결과
 - 관측 전 질문: 어떤 값만 바뀌어야 하나?
 - EXPECTED: B00 after 10,10; 직접 대입 20,10. B01 after 20,10, deref20, 주소 관계 두 개 참.
 - P04 관측 요약: Owner B00 rc0, 완성사본 rc0, a만20; int4B/double8B/pointer8B는 환경 관측.
@@ -141,7 +141,7 @@ ch08_run "$SRC/e01_01_value_address.cpp" "E01-01_B00"
 - 연계 S05~16 (상세 S05, S09, S10, S16, S65); B01; 필수 TODO
 - 실무 문제: 제어 함수 재호출 시 초기화·상태 보존 및 수명 혼동
 - 선수: 함수, ++, 스코프 · 입력: counters 두 호출, Motor A/B/C
-- 읽기/시연 포인트: L3~7 생성/소멸, L8~14 counter, L15~24 main/guard/scope
+- 읽기/시연 포인트: L4~15 생성/소멸, L17~23 counter, L25~37 main/guard/scope
 - 관측 전 질문: 어떤 값이 호출 뒤 유지되나?
 - EXPECTED: auto/static 1/1,1/2; 생성 A B C, 소멸 C B A.
 - P04 관측 요약: Owner 미완성 rc2, 완성 rc0; 두 호출 및 역순 소멸 확인.
@@ -156,7 +156,7 @@ ch08_run "$SRC/e01_02_scope_lifetime.cpp" "E01-02"
 - 연계 S05~16 (상세 S11, S12, S13, S16, S64); B01; 필수 제공 실행
 - 실무 문제: 큰 센서 버퍼의 객체 크기와 데이터 크기 혼동
 - 선수: 배열, for, sizeof, vector · 입력: int 4,12,8,25; 거리4개 m ×90
-- 읽기/시연 포인트: L6~9 연속성, L10~18 객체/버퍼/empty, L19~26 360개
+- 읽기/시연 포인트: L7~11 연속성, L12~20 객체/버퍼/empty, L21~31 360개
 - 관측 전 질문: 원소 수와 객체 크기는 같은가?
 - EXPECTED: array/vector size4, cap≥4, contiguous 참, empty0; large360, cap≥360, payload360×sizeof(double).
 - P04 관측 요약: Owner 배열16B, vector<int> 객체24B, capacity512, double8B, payload2880B.
@@ -171,7 +171,7 @@ ch08_run "$SRC/e01_03_vector_storage.cpp" "E01-03"
 - 연계 S05~16 (상세 S02, S05, S14, S15, S16, S23, S31); B01; 필수 제공 실행
 - 실무 문제: 소유 포인터와 관찰 포인터의 수명 혼동
 - 선수: 구조체, 생성자, 참조 · 입력: Motor7, destroy counter
-- 읽기/시연 포인트: L4~9 생성/소멸, L12~13 new/guard, L14~15 관찰, L16~18 해제
+- 읽기/시연 포인트: L5~19 생성/소멸, L23~27 new/guard, L28~32 관찰, L33~36 해제
 - 관측 전 질문: 관찰자 종료가 대상 종료인가?
 - EXPECTED: 생성→관찰→observer 종료→owner 관찰→소멸, null 참, destroy1.
 - P04 관측 요약: Owner 정상 할당/해제 1회, 할당 실패 미실행.
@@ -186,7 +186,7 @@ ch08_run "$SRC/e01_04_dynamic_lifetime.cpp" "E01-04"
 - 연계 S17~23 (상세 S17, S18, S19, S20, S22, S61); B02; 필수 TODO
 - 실무 문제: 센서 벡터의 반복 복사 및 비용 추정
 - 선수: template 표기, 인자, vector, accumulate · 입력: 4개 합49; 거리360개 합441
-- 읽기/시연 포인트: L6~11 계측 클래스, L12~13 두 함수, L14~25 reset/비교, L32~35 입력
+- 읽기/시연 포인트: L7~22 계측 클래스, L24~32 두 함수, L34~48 reset/비교, L59~64 입력
 - 관측 전 질문: 복사 없이 읽으려면?
 - EXPECTED: 합49/441(1e-9), 값1·참조0, 원본 불변.
 - P04 관측 요약: Owner 360 합440.999999999999, 양 입력에서 1/0 복사. 시간 미측정.
@@ -201,7 +201,7 @@ ch08_run "$SRC/e02_01_copy_reference.cpp" "E02-01"
 - 연계 S17~23 (상세 S17, S21, S22); B02; 필수 TODO
 - 실무 문제: 센서 프레임 미수신과 수명 종료 혼동
 - 선수: pointer, const, if, optional · 입력: live42, nullptr
-- 읽기/시연 포인트: L4~9 함수, L15~18 두 호출, L19~23 optional 표시
+- 읽기/시연 포인트: L5~13 함수, L23~26 두 호출, L27~37 optional 표시
 - 관측 전 질문: 없음과 0은 같은가?
 - EXPECTED: ref42, pointer42, null ABSENT, owner42.
 - P04 관측 요약: Owner 정상/없는 입력 확인, dangling 실행 없음.
@@ -216,7 +216,7 @@ ch08_run "$SRC/e02_02_pointer_observer.cpp" "E02-02"
 - 연계 S24~37 (상세 S02, S24, S25, S26, S27, S28, S60, S61, S65, S66); B03; 필수 TODO / 파일 모드 선택
 - 실무 문제: 로그 기록 또는 센서 오류 조기 반환에서 정리 누락
 - 선수: 생성/소멸, 참조, bool, stream · 입력: Tracker3, manual/normal/early; 파일 기록 선택
-- 읽기/시연 포인트: L6~17 Resource, L18~24 manual/managed, L25~27 결과, L29~43 파일, L50~66 main
+- 읽기/시연 포인트: L7~34 Resource, L36~46 manual/managed, L48~51 결과, L54~72 파일, L83~111 main
 - 관측 전 질문: 반환할 때 무엇이 정리되나?
 - EXPECTED: 각 acquire/release1/1, RAII 정상만 work, release 후 caller_after. file normal/early 성공.
 - P04 관측 요약: Owner 세 경로와 별도 파일 읽기 확인. 충돌 rc1/기존 보존. 영속성 미입증.
@@ -231,7 +231,7 @@ ch08_run "$SRC/e03_01_raii_scope.cpp" "E03-01"
 - 연계 S24~37 (상세 S29, S30, S31); B03; 필수 TODO
 - 실무 문제: 동적 장치 객체의 정리 책임 및 원문 L01 직접 비교
 - 선수: 소유권, auto, scope · 입력: ID7, owned_motor/local_motor, 카운터
-- 읽기/시연 포인트: L5~9 Motor, L10~14 factory, L20~28 reset, L29~35 mixed
+- 읽기/시연 포인트: L6~25 Motor, L27~32 factory, L42~54 reset, L55~71 mixed
 - 관측 전 질문: 한 소유자가 책임지는 이유?
 - EXPECTED: reset null 참, 두 case 1/1, mixed2/2, 생성 local→owned, 소멸 반대.
 - P04 관측 요약: Owner reset/scope/mixed 확인. get 관찰자는 대상 생존 동안만 유효.
@@ -246,7 +246,7 @@ ch08_run "$SRC/e03_02_unique_owner.cpp" "E03-02"
 - 연계 S24~37 (상세 S32, S33, S60, S61, S65); B03; 필수 TODO
 - 실무 문제: 처리·제어·로그가 동일 immutable 데이터의 수명을 공유
 - 선수: handle, scope, count · 입력: SensorData9, 거리4개, A/B/C
-- 읽기/시연 포인트: L5~10 payload, L17~20 A/B, L22~26 C, L27~31 해제
+- 읽기/시연 포인트: L6~18 payload, L29~32 A/B, L34~38 C, L39~43 해제
 - 관측 전 질문: handle 복사가 payload 복사인가?
 - EXPECTED: count1,2,3,2,1,0, same object 참, 마지막 전 destroy0, 후1.
 - P04 관측 요약: Owner 단일 스레드 6단계, 한 번 소멸 확인.
@@ -261,7 +261,7 @@ ch08_run "$SRC/e03_03_shared_owners.cpp" "E03-03"
 - 연계 S24~37 (상세 S34, S35, S61); B03/B07; 필수 읽기/예측, 실행 선택
 - 실무 문제: 버퍼 또는 메시지 소유권 이전, 반환 코드의 불필요한 이동
 - 선수: unique_ptr, std::move, 반환 · 입력: Motor7, 거리4개
-- 읽기/시연 포인트: L7~10 named local 반환, L14~17 이동, L18~21 결과
+- 읽기/시연 포인트: L20~23 named local 반환, L28~32 이동, L33~36 결과
 - 관측 전 질문: 이동 뒤 소유자는?
 - EXPECTED: source empty 참, dest7, destroy1, size4, first0.4.
 - P04 관측 요약: Owner 이동·반환 확인, NRVO 횟수 미측정.
@@ -276,7 +276,7 @@ ch08_run "$SRC/e03_03_shared_owners.cpp" "E03-03"
 - 연계 S24~37 (상세 S36, S61); B03/B07; 선택 제공 실행
 - 실무 문제: 콜백/관찰자가 객체 수명을 불필요하게 연장
 - 선수: shared_ptr, lock, scope · 입력: Motor7 strong 하나
-- 읽기/시연 포인트: L7~10 weak, L11~13 lock, L14~16 reset
+- 읽기/시연 포인트: L20~23 weak, L24~29 lock, L30~32 reset
 - 관측 전 질문: weak가 수명을 늘리나?
 - EXPECTED: count1,1,2,1; lock live, destroy1, expired/empty 참.
 - P04 관측 요약: Owner 정상/expired 확인; 실제 순환/동시성 미검수.
@@ -291,7 +291,7 @@ ch08_run "$SRC/e03_03_shared_owners.cpp" "E03-03"
 - 연계 S38~45 (상세 S39, S40, S62, S65); B04; 필수 제공 실행
 - 실무 문제: 센서 종류별 분기와 호출 결정
 - 선수: class, public, 상속, const& · 입력: Derived 하나, Base 참조
-- 읽기/시연 포인트: L3~13 선언, L14~19 세 호출
+- 읽기/시연 포인트: L4~26 선언, L28~33 세 호출
 - 관측 전 질문: 부모 참조가 어떤 객체를 보는가?
 - EXPECTED: BASE, DERIVED, DERIVED.
 - P04 관측 요약: Owner 실제 세 호출 확인, 복사/위험 삭제 없음.
@@ -306,7 +306,7 @@ ch08_run "$SRC/e04_01_dispatch_compare.cpp" "E04-01"
 - 연계 S38~45 (상세 S03, S38, S41, S42, S43, S44, S45, S59, S60, S62, S66); B04; 필수 TODO
 - 실무 문제: 새 센서 추가 및 원문 수치 벡터 인터페이스 정합성
 - 선수: class, override, virtual destructor, vector · 입력: LiDAR 0.4,1.2,0.8,2.5 m; IMU0.2 rad
-- 읽기/시연 포인트: L7~20 Sensor, L21~32 파생, L33~47 루프, L53~58 등록/pop
+- 읽기/시연 포인트: L8~42 Sensor, L44~72 파생, L74~97 루프, L107~115 등록/pop
 - 관측 전 질문: 새 센서를 위해 공통 루프 변경?
 - EXPECTED: baseline LiDAR, extended LiDAR+IMU, size4/m/distance 및 size1/rad/attitude, 각 derived→base, IMU 먼저.
 - P04 관측 요약: Owner 정상 route label/수치/소멸 확인. 추가 분기와 실제 processor 호출 미검수.
@@ -321,7 +321,7 @@ ch08_run "$SRC/e04_02_sensor_polymorphism.cpp" "E04-02"
 - 연계 S46~50 (상세 S03, S46, S47, S48, S49, S50, S59, S60, S64, S66); B05; 필수 TODO
 - 실무 문제: 속도/픽셀 범위 제한 코드의 자료형별 중복
 - 선수: if, 반환, template, optional · 입력: double 1.7,-1.4,.4,-1,1 범위 -1~1; int300,-5,120,0,255 범위0~255
-- 읽기/시연 포인트: L6~7 typed, L8~12 template, L13~16 bounds, L22~38 비교
+- 읽기/시연 포인트: L7~13 typed, L15~21 template, L23~28 bounds, L38~61 비교
 - 관측 전 질문: 하한보다 작으면?
 - EXPECTED: double 1,-1,.4,-1,1; int255,0,120,0,255; equal2/invalid REJECTED/baseline 참.
 - P04 관측 요약: Owner 정상/경계/역전 확인. 유한 같은 타입, 실제 안전 제어 아님.
@@ -336,7 +336,7 @@ ch08_run "$SRC/e05_01_template_clamp.cpp" "E05-01"
 - 연계 S51~59 (상세 S03, S50, S53, S54, S55, S59, S63, S64, S66); B06; 필수 TODO
 - 실무 문제: 거리 데이터 분석 및 빈 센서 프레임 처리
 - 선수: vector, iterator, lambda, pair/optional · 입력: 거리4개, 빈, 1m, 360개
-- 읽기/시연 포인트: L7~13 manual, L14~19 stl, L20~25 비교, L32~37 case
+- 읽기/시연 포인트: L7~21 manual, L23~29 stl, L31~40 비교, L51~62 case
 - 관측 전 질문: 최소값은 값인가 위치인가?
 - EXPECTED: main .4/2, empty ABSENT/0, boundary1/0, <=1, large .4/180; 모두 manual_equal 참.
 - P04 관측 요약: Owner 4개 case 및 strict/비엄격 확인. 실제 무효 센서값 미검수.
@@ -351,7 +351,7 @@ ch08_run "$SRC/e06_01_stl_scan.cpp" "E06-01"
 - 연계 S51~59 (상세 S03, S51, S52, S56, S59, S63, S65); B06; 필수 TODO
 - 실무 문제: 이력과 최신 상태를 섞거나 없는 키 조회 시 상태가 바뀜
 - 선수: pair, map, vector, string, iterator · 입력: battery12.2V, scan.4m, battery11.8V
-- 읽기/시연 포인트: L17~24 이벤트, L25~31 조회, L32~43 컨테이너
+- 읽기/시연 포인트: L21~28 이벤트, L29~40 조회, L41~59 컨테이너
 - 관측 전 질문: 최신과 이력 차이?
 - EXPECTED: battery11.8V/scan.4m, key2/history3, IMU ABSENT/조회후2, sorted keys, set/hash2,array3,tuple battery_V/1/11.8,string 참.
 - P04 관측 요약: Owner 최신/이력/불삽입/컨테이너 비교 확인. hash 순서·시간 미측정.
@@ -366,7 +366,7 @@ ch08_run "$SRC/e06_02_latest_sensor_map.cpp" "E06-02"
 - 연계 S51~59 (상세 S57, S58, S64); B06/B07; 필수 읽기/예측, 실행 선택
 - 실무 문제: 반복 루프 내 재할당 및 지터
 - 선수: vector, loop, size/capacity · 입력: 8/360개 int 0..n-1
-- 읽기/시연 포인트: L5~9 예약, L10~16 append/변화, L17~21 비교
+- 읽기/시연 포인트: L6~11 예약, L12~24 append/변화, L25~33 비교
 - 관측 전 질문: reserve가 원소 생성?
 - EXPECTED: initial size0, cap≥n, final n, 예약 capacity 불변, 값 동일.
 - P04 관측 요약: Owner 미예약 4/10회, 예약 후0. event 순번이지 시간/삽입 인덱스 아님.

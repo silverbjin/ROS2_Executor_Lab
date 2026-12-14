@@ -4,27 +4,30 @@
 2. 승인된 저장소에서 `student/ch08/examples`에 진입하거나 승인된 별도 examples 폴더를 사용한다. 아래 해시 목록은 원본 starter를 수정하기 전 확인한다.
 3. 데모는 `CH08_STUDENT_DEMO_GUIDE_KO.md` 참조. TODO11, 제공6. E01-01 B00 rc0은 B01 완료가 아니며 다른 10개 미완성은 NOT_READY rc2.
 4. 작업 사본에서만 수정하고 결과는 직접 기록. E07 위험 실행 금지. 실제 학생 PC 및 수동 실습은 미검수.
+## 2026-12-14 코드 가독성 개정
+정상 예제 17개는 C++17 동작 및 TODO 계약을 유지하면서 들여쓰기, 공백, 줄바꿈, 함수 본문 및 초기화 목록의 표현을 정리했습니다. 기존 승인 SHA의 파일과 혼용하지 마십시오. 강사가 공지한 개정 SHA의 README 및 데모·실습 가이드를 함께 사용하며, 기존 학생용 학습 가이드 R01(PDF/Markdown)의 파일명, 실습 블록, 명령 및 개념은 그대로 적용됩니다. 아래 해시는 개정 소스에 해당합니다. 과거 P04 관측은 역사적 증거로 유지합니다.
+
 ## 원본 starter 무결성 확인
 examples 폴더에서 아래 명령을 실행한다. 하나라도 FAIL이면 진행하지 말고 강사에게 문의한다.
 ```bash
 sha256sum -c <<'CH08_SHA256'
-673857784e67c51e1bf4f44c37320aee4487f198cd9d445dabe2bd710abdcf1f  e01_01_value_address.cpp
-580f2f2d4a70624bc05906febe22ed49d8f250e52e738b65ebe740197ad92597  e01_02_scope_lifetime.cpp
-893512530df3bf135dfc4e0df42e4be7fbcdf00daf3ecc3b61984b3b10b05965  e01_03_vector_storage.cpp
-35168bfe3568b779f6529b885c34c147a365de8cd3f204ae16560a2d10675fb5  e01_04_dynamic_lifetime.cpp
-6e43313cae915c4ff453fab5ec72579583038fa15f99577bd2b4cf8c5232e619  e02_01_copy_reference.cpp
-000343e90def5070d1c2e21260f83d2d8fd08a078adc4e5561004fc79fa57985  e02_02_pointer_observer.cpp
-983ec989225dd21292bfdb1c1a803c3e14e4cc9f0e9f9f4089f70aa48a578015  e03_01_raii_scope.cpp
-3630e9955745022c6fc552a38450bcae7d84537f1b13f7cb17e4189e1e3bf3c1  e03_02_unique_owner.cpp
-0ece7a19ac1f5b647a88cfe06a784f0139f3f92884d2dccb1d59107efe9250b6  e03_03_shared_owners.cpp
-05118f6597f9c0b4d0e133416687355007ea22901463a3731ea455db6449d143  e03_04_move_owner.cpp
-05e8cca7632ba3fa211a4597df07c9db08742df4c214defc174dbe8db271ff19  e03_05_weak_observer.cpp
-33003a47532534b9027ad413dbaebe261fd5efa718967470186eb2294a13514e  e04_01_dispatch_compare.cpp
-83143ffd218a9f3c28cf6146b3ad6b9eeaeb5c5aeedfdfe4cf942b426746a3c2  e04_02_sensor_polymorphism.cpp
-5120f6cd43cc24d3b7efe525769fda821b77003e61cc7c7768babbde804aae42  e05_01_template_clamp.cpp
-125d1b26dec4479d34f78b349b423455627937408d79cf72fd2c262c7f26e702  e06_01_stl_scan.cpp
-e8a43105d6966a47bec77120ddf4dc23828ecf42911329215a19ddc0a9444d03  e06_02_latest_sensor_map.cpp
-210bd032df2e58ffb95595fafb172da788f37c7fec930ba6c60675deb8d6202f  e06_03_vector_reserve.cpp
+10bca3187bc152fe8b50b601148fc651aecc423d72bbca50acda0b895c0cfc82  e01_01_value_address.cpp
+986e1e29f87852f8d30fa5907a79c708fe7ea9094553f5aca97aa71361122db2  e01_02_scope_lifetime.cpp
+9cdccb4ecf93d8de65a68ce01582611ee9f6239168a4f872e8a45084045d8582  e01_03_vector_storage.cpp
+0d9ba726d96610dad46af6ca86b41a0e0cfd941c47e724e5f92b2f1ab55c7fd3  e01_04_dynamic_lifetime.cpp
+cc856e4e77280acbec37ef88580191b028426b7b88df0554660be7b01a125de5  e02_01_copy_reference.cpp
+cbbabcf81fdc9f10cfa339553079a13b49375a196ae531b53c6df85607f15fd3  e02_02_pointer_observer.cpp
+33cebd1a244a8ea4fba824fb5882839d475a9a9bd88136eca7366bef1952aea2  e03_01_raii_scope.cpp
+1ae27cf634f1155f8fe6296a277539a2942cae11672f60dda452335489c9409e  e03_02_unique_owner.cpp
+e37f348d83dc0943c6333c378490f86c34e5d2c2ccae0805ac45526bb92c593b  e03_03_shared_owners.cpp
+9ce4deb3ad7311491eb5995afda3a377f7cbda0ffee27fe7ded483d40780b16b  e03_04_move_owner.cpp
+be5ae513b2c349409d0f7ab8a0ccb8388dbf69c1e21778283b133b016700ca77  e03_05_weak_observer.cpp
+aa534b09fddaf416f986728da017d552e9422f34b57add7bcfbb9d0287273960  e04_01_dispatch_compare.cpp
+e99119322490b39178d2ccc4f572e3e5a529293a96d397b175c6ef359a27e390  e04_02_sensor_polymorphism.cpp
+99bcf4aeefaa28b8ddd22a4e061a4a22c9675a47e49c5f2f86d3ffa5cb7e10e4  e05_01_template_clamp.cpp
+50abbedef7f27edaad39637071d95f32943c3f7fa1abb43bcfe4b043f9690b5a  e06_01_stl_scan.cpp
+6e56c4cd5b9b59408f35dc77d2c0496471c7299b4e78bebe59ee9d2b1fda6901  e06_02_latest_sensor_map.cpp
+eca0638cacc3f1cb953d203758e988ac26e84107815db16b08ee19e2f9d19b89  e06_03_vector_reserve.cpp
 CH08_SHA256
 ```
 ## 자료 사용 범위
