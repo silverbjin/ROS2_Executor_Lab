@@ -15,3 +15,5 @@
 Race [1,10], Lock [2,20]. external future_done 5; blocking request_sent → blocking_wait_end False → callback_return → future_done 5; async request_sent → callback_return → future_done 5.
 해석: split은 실제 중첩이 관찰되었으나 20ms 보장 아님. Reentrant의 최대값이 Split보다 작지 않음. Worker sensor window는 짧은 전달 구간이며 worker processing window가 아님. 25 coalesced는 대기 요청 덮어쓰기 수.
 잔여 경고: 종료 시 "cannot use Destroyable because destruction was requested" 3회. 종료 코드 0 및 결과 확보, 무경고 종료·정확 원인 분석은 HOLD. 초기 Split 수신 0건의 정확한 원인은 확정하지 않음. 신규 학생 PC, 수동 rqt_graph, 전체 180분 리허설, Gazebo/실제 로봇 재검수 NOT_RUN. 기존 R12 이력 보존.
+
+학생 TODO는 별도 복제본에서 강사용 정답을 적용하여 검수: 빌드 및 topic echo PASS, 3초 student control_count 146, sensor_completed 32, max gap 82.1188ms, sensor windows with control 32, overlap pairs 0, exit 0. 종료 Destroyable 경고 1회 추가. 공개 Starter는 정답 미포함 상태 유지. 정답은 강사용 Private에서만 관리.
