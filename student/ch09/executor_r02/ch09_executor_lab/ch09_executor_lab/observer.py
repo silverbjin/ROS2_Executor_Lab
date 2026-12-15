@@ -123,10 +123,17 @@ def main():
                     if a.mode in ('default','split','reentrant','student')
                     else SingleThreadedExecutor())
         executor.add_node(node)
+        # Discovery is asynchronous; exclude discovery time from observation.
+        discovery_deadline = time.monotonic()+5
+        while rclpy.ok() and node.count_publishers('/ch09_r02/topic') == 0 and time.monotonic() < discovery_deadline:
+            time.sleep(.05)
+        if node.count_publishers('/ch09_r02/topic') == 0:
+            raise SystemExit('NO_EVIDENCE: publisher discovery timeout')
         until = time.monotonic()+a.seconds
         while rclpy.ok() and time.monotonic() < until:
             executor.spin_once(timeout_sec=.05)
         executor.shutdown()
+        executor = None
         events, coalesced = node.finish()
         path = Path(a.out)
         path.parent.mkdir(parents=True, exist_ok=True)

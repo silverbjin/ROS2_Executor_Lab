@@ -1,0 +1,2 @@
+# R02 QA — initial runtime failure retained
+Owner WSL2 Ubuntu-24.04 / Jazzy, source 00147aae53f8db19112ee406ae3f4eade3f687f3. SentinelX job_4d89393cfdb6 returned exit 1. colcon build PASS, 5 executables, pure Python tests 3 PASS. Timer, Single, Short, Worker, Default recorded samples. Split sensor_completed=0, NO_EVIDENCE and Destroyable warning; later conditions not run. Cause not established. New revision adds bounded publisher discovery wait and separates publisher lifecycle per mode; re-test required. No fabricated results.
