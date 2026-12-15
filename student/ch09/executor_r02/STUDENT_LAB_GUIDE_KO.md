@@ -180,15 +180,15 @@ data: 'Hello World: 4'
 
 터미널 C (B는 실행 유지):
 ```bash
-ros2 node list | tee "$RUN/graph_nodes.txt"
-ros2 topic list | tee "$RUN/graph_topics.txt"
-ros2 topic info /ch09_r02/topic -v | tee "$RUN/graph_info.txt"
+ros2 node list --no-daemon --spin-time 2 | tee "$RUN/graph_nodes.txt"
+ros2 topic list -t --no-daemon --spin-time 2 | tee "$RUN/graph_topics.txt"
+ros2 topic info /ch09_r02/topic -v --no-daemon --spin-time 5 | tee "$RUN/graph_info.txt"
 ros2 topic hz /ch09_r02/topic | tee "$RUN/graph_hz.log"
 ```
-talker 노드 /ch09_r02_talker 및 /ch09_r02/topic을 찾는다. CLI 구독 노드 이름은 환경에 따라 다르다. topic info에서 String 타입, publisher/subscriber 수 및 QoS 정보를 확인한다. hz 출력은 약 2Hz가 목표(0.5초당 한 번), 오차는 있을 수 있다. hz는 CLI가 받은 메시지 빈도이며 제어 Callback 주기가 아니다. C의 hz만 Ctrl+C. A의 talker를 Ctrl+C 하고 B의 echo가 살아 있으면서 신규 메시지가 멈추는지 관찰한다. C에서 node/topic 목록을 다시 저장하고 B를 Ctrl+C 한다.
+talker 노드 /ch09_r02_talker 및 /ch09_r02/topic을 찾는다. CLI 구독 노드 이름은 환경에 따라 다르다. topic list -t에서 String 타입을 확인하고 topic info에서 publisher/subscriber 수 및 QoS 정보를 확인한다. QoS 출력 중 History(Depth)가 UNKNOWN일 수 있다. --no-daemon은 기존 CLI daemon을 이용하지 않고 직접 탐색하며, --spin-time은 탐색 정보를 얻기 위한 대기 관련 옵션이다. 이 옵션이 Callback 실행시간을 제어하는 것은 아니다. Unknown topic이 나오더라도 echo가 수신된다면 통신 전체를 실패로 단정하지 않는다. A가 살아 있는지 확인하고 잠시 후 info를 다시 실행한다. 반복 실패 시 출력과 echo 증거를 보존하고 해당 CLI 조회만 FAIL로 기록한다. hz 출력은 약 2Hz가 목표(0.5초당 한 번), 오차는 있을 수 있다. hz는 CLI가 받은 메시지 빈도이며 제어 Callback 주기가 아니다. C의 hz만 Ctrl+C. A의 talker를 Ctrl+C 하고 B의 echo가 살아 있으면서 신규 메시지가 멈추는지 관찰한다. C에서 node/topic 목록을 다시 저장하고 B를 Ctrl+C 한다.
 ```bash
-ros2 node list | tee "$RUN/graph_nodes_after.txt"
-ros2 topic list | tee "$RUN/graph_topics_after.txt"
+ros2 node list --no-daemon --spin-time 2 | tee "$RUN/graph_nodes_after.txt"
+ros2 topic list -t --no-daemon --spin-time 2 | tee "$RUN/graph_topics_after.txt"
 ```
 Discovery 갱신까지 지연될 수 있다. 구독자가 남아 있으면 Topic 이름이 유지될 수 있으므로 Topic이 사라져야만 성공이라는 조건을 두지 않는다.
 
@@ -409,8 +409,8 @@ ros2 run ch09_executor_lab server 2>&1 | tee "$RUN/server.log"
 ```
 C:
 ```bash
-ros2 service list | tee "$RUN/services.txt"
-ros2 service type /ch09_r02/add_two_ints | tee "$RUN/service_type.txt"
+ros2 service list -t --no-daemon --spin-time 2 | tee "$RUN/services.txt"
+grep -F '/ch09_r02/add_two_ints' "$RUN/services.txt" | tee "$RUN/service_type.txt"
 ```
 서비스 이름 /ch09_r02/add_two_ints, 타입 example_interfaces/srv/AddTwoInts를 확인한다. 보이지 않으면 Discovery와 Domain 설정을 확인한다. 서버는 요청을 받을 때까지 조용할 수 있다.
 
@@ -561,11 +561,12 @@ E30 P08 실제 서빙 로봇 적용은 기존 [R12 LAB05](../STUDENT_LAB_GUIDE_K
 | Package 'ch09_executor_lab' not found | 이번 workspace 빌드 성공/overlay source 및 ros2 pkg prefix 확인 |
 | clone destination already exists | 기존 저장소 git status 확인. 삭제/reset 금지. 새 복제본 또는 보존 후 진행 |
 | No module named rclpy | Ubuntu 시스템 Python 및 ROS setup 확인. 임의 pip 설치/가상환경 교체 금지 |
+| Unknown topic (echo 수신은 정상) | A가 살아 있는지 확인하고 topic list -t와 topic info --no-daemon --spin-time 5 재시도. 탐색 조회 실패와 메시지 수신 실패를 구분. |
 | Topic echo 무출력 | A talker 실행 확인, 동일 Domain/Discovery, topic info -v로 타입 및 publisher 확인 |
 | NO_EVIDENCE: publisher discovery timeout | 발행자 0개일 수 있음. A/환경 재확인. 다른 Domain에서 들어오는 노드를 결과로 쓰지 않는다. |
 | NO_EVIDENCE: check publisher/domain | 센서 완료 0 또는 제어 기록 2 미만. 해당 로그 실패 보존, 조건별 실행 재시도 |
 | matrix 중간 종료 | matrix_console.log와 해당 모드 .pub.log/.log를 확인. 이전 talker 종료 후 새 결과 폴더에서 재실행 |
-| server unavailable | 서버 A와 service list/type, Domain 확인 |
+| server unavailable | 서버 A와 service list -t, Domain 확인 |
 | NotImplementedError / LAB03 TODO | LAB04 student 모드의 의도된 Starter. 코드 수정·빌드 후 실행 |
 | SyntaxError / IndentationError | 오류의 파일/행, 공백 4칸, 콜론·괄호 확인 후 py_compile |
 | 결과값이 참조값과 다름 | 동일 조건·측정 경계·표본 수를 확인. 값 조작 금지. Reentrant 우위 보장 없음 |
@@ -576,10 +577,10 @@ E30 P08 실제 서빙 로봇 적용은 기존 [R12 LAB05](../STUDENT_LAB_GUIDE_K
 ```bash
 printf 'ROS=%s DOMAIN=%s DISCOVERY=%s\n' "$ROS_DISTRO" "$ROS_DOMAIN_ID" "$ROS_AUTOMATIC_DISCOVERY_RANGE"
 ros2 pkg prefix ch09_executor_lab
-ros2 node list
-ros2 topic list
-ros2 topic info /ch09_r02/topic -v
-ros2 service list
+ros2 node list --no-daemon --spin-time 2
+ros2 topic list -t --no-daemon --spin-time 2
+ros2 topic info /ch09_r02/topic -v --no-daemon --spin-time 5
+ros2 service list -t --no-daemon --spin-time 2
 git -C "$REPO" status --short
 ```
 Topic이 없는 상태에서 topic info 오류가 나올 수 있다. 자신의 실행 프로세스는 해당 터미널 Ctrl+C로 종료한다. 다른 ROS 사용자나 로봇의 프로세스를 pkill로 일괄 종료하지 않는다. 환경/소스 문제의 원인을 확인할 수 없으면 강사에게 증거와 함께 문의한다.
@@ -591,4 +592,5 @@ Topic이 없는 상태에서 topic info 오류가 나올 수 있다. 자신의 �
 - [Jazzy Executors 구현](https://github.com/ros2/rclpy/blob/jazzy/rclpy/rclpy/executors.py)
 - [Jazzy Dynamic Discovery 공식 원문](https://github.com/ros2/ros2_documentation/blob/jazzy/source/Tutorials/Advanced/Improved-Dynamic-Discovery.rst)
 - [기존 Gazebo R12 실습](../STUDENT_LAB_GUIDE_KO.md).
+가이드 R03의 새 분석 블록은 기존 Owner 원본 로그에서 최대 간격 7/7 일치로 확인했으며, 새 5초 Timer 및 Async smoke 검수도 완료했다. 전체 수업 리허설은 수행하지 않았다. 상세 범위는 [개정 원장](GUIDE_R03_REVISION_KO.md) 참조.
 이 문서의 예상 출력과 설명용 가상 JSONL, 기존 실측 및 자신의 실측을 구분한다. 문서 개선은 기존 실행 코드/안전 조건을 변경하지 않는다.
