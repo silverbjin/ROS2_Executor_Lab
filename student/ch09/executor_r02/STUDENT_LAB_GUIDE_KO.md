@@ -2,7 +2,24 @@
 2시간 E01~E32 강의의 최소 코드 연결 실습. 180분 선택 운영안(기존 R12 180분에 추가로 의무화하지 않음): 준비 25, Graph/Timer 20, Blocking/Worker/Group 55, Race/Future 35, TODO 25, 결과/퀴즈 20분. 최초 ROS 설치는 사전 과제. 기존 R12 Gazebo 통합은 별도 또는 선택 실습으로 운영한다.
 
 ## LAB00 (25분) 클론부터 실행 준비
-[데모 가이드 1절](STUDENT_DEMO_GUIDE_KO.md)의 클론·빌드 명령을 한 줄씩 실행한다. `git rev-parse HEAD`, `ros2 pkg executables ch09_executor_lab` 출력 저장. `cd ~/ch09_r02_ws/src/ROS2_Executor_Lab/student/ch09/executor_r02/ch09_executor_lab; python3 -m unittest discover -s test -v`로 순수 Python 계측 검증. 설치된 Jazzy가 없다면 공식 설치 문서(https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html) 참조. 오류 발생 시 실패 로그와 환경을 기록한다.
+[데모 가이드 1절](STUDENT_DEMO_GUIDE_KO.md)과 동일한 아래 명령을 한 줄씩 실행한다.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+sudo apt update
+sudo apt install -y python3-colcon-common-extensions ros-jazzy-example-interfaces ros-jazzy-std-msgs
+mkdir -p ~/ch09_r02_ws/src
+cd ~/ch09_r02_ws/src
+git clone --branch main https://github.com/silverbjin/ROS2_Executor_Lab.git
+git -C ROS2_Executor_Lab rev-parse HEAD
+cd ~/ch09_r02_ws
+colcon build --base-paths src/ROS2_Executor_Lab/student/ch09/executor_r02/ch09_executor_lab --packages-select ch09_executor_lab --symlink-install
+source install/setup.bash
+ros2 pkg executables ch09_executor_lab
+```
+`source`는 현재 셸에서 ROS 실행 환경을 활성화하고, `colcon build`는 지정한 Python ROS 패키지를 설치 공간에 구성한다. 다른 터미널에서도 underlay와 overlay를 source한다. `export ROS_DOMAIN_ID=73`은 예시이며 강사 배정값을 사용한다. `ros2 pkg executables`에 다섯 실행명이 없으면 이후 실습을 중단하고 빌드 로그를 확인한다.
+
+ `git rev-parse HEAD`, `ros2 pkg executables ch09_executor_lab` 출력 저장. `cd ~/ch09_r02_ws/src/ROS2_Executor_Lab/student/ch09/executor_r02/ch09_executor_lab; python3 -m unittest discover -s test -v`로 순수 Python 계측 검증. 설치된 Jazzy가 없다면 공식 설치 문서(https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html) 참조. 오류 발생 시 실패 로그와 환경을 기록한다.
 
 ## LAB01 (20분) 통신과 실행
 데모 2절의 A/B/C를 실행한다. echo 출력 3줄, hz 값, 노드 목록을 저장한다. talker 종료 전후 listener가 어떻게 변하는지 기록한다. E04~06의 create_subscription과 create_timer를 observer.py에서 찾는다. 토픽 도착과 함수 실행이 다른 이유를 한 문장으로 쓴다.
@@ -37,3 +54,5 @@ A에서 talker --period 0.05, B에서 observer --mode student --out ~/ch09-r02-r
 ## LAB05 (20분) 제출과 복습
 제출: git SHA와 diff, 빌드/테스트 로그, Graph/echo/hz, 7조건 summary 및 JSONL, race/lock 출력, 세 서비스 출력, student 결과, 원문 E31 5문항(10점). 각 결과는 PASS/FAIL/NOT_RUN으로 구분. 화면 캡처만으로 수치 결과를 대체하지 않는다. 
 채점 예시: 실행 증거 30, 코드 변경 25, 계측 해석 25, 자기 설명 20. 강사에게 배정받은 제출 경로로 제출한다. 실제 로봇 및 Gazebo 연계는 [기존 R12](../STUDENT_LAB_GUIDE_KO.md)의 LAB05를 따른다. 전체 워크북 리허설은 아직 NOT_RUN.
+
+제출 전 [결과 기록 양식](RESULT_TEMPLATE_KO.md)을 복사해 작성한다. JSONL은 직접 생성한 결과 파일을 보존한다. 재실행 전에 별도 결과 디렉터리를 사용하면 이전 관찰을 덮어쓰지 않는다.
