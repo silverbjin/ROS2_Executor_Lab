@@ -1,0 +1,82 @@
+name: Isolated Jazzy runtime probe
+on:
+  push:
+    branches: [ci/ch13-r04-runtime-probe]
+    paths: ['.github/workflows/jazzy-runtime-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Run public-safe isolated runtime probe
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=ros@sha256:05f6c5c063d2ad54082a1871d384fbbd6156b22bde6ee83782c29d112d5558cb
+          docker pull --platform linux/amd64 "$image"
+          docker image inspect --format '{{json .RepoDigests}}' "$image"
+          test "$(docker image inspect --format '{{.Architecture}}' "$image")" = amd64
+          docker run --rm -i --network none --cap-drop ALL --security-opt no-new-privileges --shm-size=256m \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp -e ROS_DOMAIN_ID=42 \
+            -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e RMW_IMPLEMENTATION=rmw_fastrtps_cpp \
+            "$image" bash -s <<'BASH'
+          set -eo pipefail
+          source /opt/ros/jazzy/setup.bash
+          cat /etc/os-release
+          python3 --version
+          command -v colcon
+          dpkg-query -W ros-jazzy-rclpy ros-jazzy-rmw-fastrtps-cpp
+          python3 - <<'PY'
+          import socket, pathlib, rclpy
+          from rclpy.utilities import get_rmw_implementation_identifier
+          assert get_rmw_implementation_identifier() == 'rmw_fastrtps_cpp'
+          names = [line.split(':')[0].strip() for line in pathlib.Path('/proc/net/dev').read_text().splitlines()[2:] if ':' in line]
+          assert names == ['lo'], names
+          with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+              s.bind(('127.0.0.1',0))
+              s.settimeout(2)
+              s.sendto(b'probe',s.getsockname())
+              assert s.recvfrom(64)[0] == b'probe'
+          print('ISOLATED_LOOPBACK_AND_RMW_PASS')
+          PY
+          cat >/tmp/probe_pub.py <<'PY'
+          import rclpy, time
+          from std_msgs.msg import String
+          rclpy.init()
+          n=rclpy.create_node('runtime_probe_pub')
+          p=n.create_publisher(String,'/runtime_probe',10)
+          try:
+              deadline=time.monotonic()+12
+              while time.monotonic()<deadline:
+                  p.publish(String(data='isolated-probe'))
+                  rclpy.spin_once(n,timeout_sec=.1)
+                  time.sleep(.1)
+          finally:
+              n.destroy_node()
+              rclpy.shutdown()
+          PY
+          cat >/tmp/probe_sub.py <<'PY'
+          import rclpy, time
+          from std_msgs.msg import String
+          rclpy.init()
+          n=rclpy.create_node('runtime_probe_sub')
+          got=[]
+          sub=n.create_subscription(String,'/runtime_probe',lambda m: got.append(m.data),10)
+          try:
+              deadline=time.monotonic()+10
+              while not got and time.monotonic()<deadline:
+                  rclpy.spin_once(n,timeout_sec=.1)
+              assert got==['isolated-probe'], got
+              print('PUBLIC_GENERIC_DDS_SMOKE_PASS')
+          finally:
+              n.destroy_node()
+              rclpy.shutdown()
+          PY
+          python3 /tmp/probe_pub.py & p=$!
+          trap 'kill "$p" 2>/dev/null || true; wait "$p" 2>/dev/null || true' EXIT
+          python3 /tmp/probe_sub.py
+          wait "$p"
+          trap - EXIT
+          BASH
