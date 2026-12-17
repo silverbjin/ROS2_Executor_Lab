@@ -1,0 +1,104 @@
+name: Isolated private validation relay
+on:
+  push:
+    branches: [ci/ch13-r04-runtime-probe]
+    paths:
+      - '.github/workflows/isolated-validation-relay.yml'
+      - '.github/ch13-relay-trigger.txt'
+permissions:
+  contents: read
+concurrency:
+  group: ch13-private-validation-relay
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/ci/ch13-r04-runtime-probe'
+    environment: ch13-private-validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - name: Check provisioned private relay inputs
+        shell: bash
+        env:
+          READ_KEY: ${{ secrets.CH13_READ_DEPLOY_KEY }}
+          PRIVATE_REPO: ${{ secrets.CH13_PRIVATE_REPO }}
+          RECIPIENT: ${{ secrets.CH13_EVIDENCE_CERT }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$READ_KEY" || ! "$PRIVATE_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ || -z "$RECIPIENT" ]]; then
+            echo 'HOLD: scoped relay inputs not provisioned.'
+            exit 1
+          fi
+          echo 'Relay inputs present.'
+      - name: Execute and seal private evidence
+        id: relay
+        shell: bash
+        env:
+          READ_KEY: ${{ secrets.CH13_READ_DEPLOY_KEY }}
+          PRIVATE_REPO: ${{ secrets.CH13_PRIVATE_REPO }}
+          RECIPIENT: ${{ secrets.CH13_EVIDENCE_CERT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          root=$(mktemp -d "$RUNNER_TEMP/private-relay.XXXXXX")
+          trap 'rm -rf "$root"' EXIT
+          printf '%s\n' "$RECIPIENT" >"$root/recipient.pem"
+          unset RECIPIENT
+          mkdir -p "$root/results" "$RUNNER_TEMP/sealed"
+          # Fail before accessing private source if certificate or encryption is invalid.
+          if ! openssl cms -encrypt -binary -aes-256-gcm -in /dev/null -outform DER -out "$root/cert-test.p7m" "$root/recipient.pem" >/dev/null 2>&1; then
+            echo 'HOLD: invalid evidence recipient.'
+            exit 1
+          fi
+          printf '%s\n' "$READ_KEY" >"$root/read-key"
+          unset READ_KEY
+          printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$root/known-hosts"
+          export GIT_SSH_COMMAND="ssh -i $root/read-key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$root/known-hosts -o HostKeyAlgorithms=ssh-ed25519"
+          export GIT_TERMINAL_PROMPT=0
+          source_sha=ca3f1beb28393003c244d49bd8ee1dc49e9e980e
+          launcher_sha=938bdce3755f9938a9259210652bdd7bd17ec769
+          rc=0
+          (
+            set -e
+            git init -q "$root/source"
+            git -C "$root/source" fetch --no-tags --depth=1 "git@github.com:$PRIVATE_REPO.git" "$source_sha"
+            git -C "$root/source" checkout -q --detach "$source_sha"
+            test "$(git -C "$root/source" rev-parse HEAD)" = "$source_sha"
+            git init -q "$root/launcher"
+            git -C "$root/launcher" fetch --no-tags --depth=1 "git@github.com:$PRIVATE_REPO.git" "$launcher_sha"
+            test "$(git -C "$root/launcher" rev-parse FETCH_HEAD)" = "$launcher_sha"
+            git -C "$root/launcher" show "$launcher_sha:docs/ch13/P04/R04/private_round_launcher.sh" >"$root/launch.sh"
+          ) >"$root/results/private-fetch.log" 2>&1 || rc=$?
+          rm -f "$root/read-key" "$root/known-hosts"
+          unset GIT_SSH_COMMAND PRIVATE_REPO
+          # Recheck each pinned object even if a preceding shell command failed.
+          if [[ "$rc" = 0 ]] && [[ -s "$root/launch.sh" ]] && [[ "$(git -C "$root/source" rev-parse HEAD 2>/dev/null)" = "$source_sha" ]] && [[ "$(git -C "$root/launcher" rev-parse FETCH_HEAD 2>/dev/null)" = "$launcher_sha" ]]; then
+            (cd "$root"; exec bash launch.sh) >"$root/results/private-launch.log" 2>&1 || rc=$?
+          else
+            rc=1
+          fi
+          printf '%s\n' "$rc" >"$root/results/relay-exit.txt"
+          # Only encrypted bytes leave the runner. No runner log receives raw outputs.
+          if ! tar -C "$root" -czf "$root/raw-evidence.tar.gz" results >/dev/null 2>&1; then
+            echo 'HOLD: private evidence packaging failed.'
+            exit 1
+          fi
+          if ! openssl cms -encrypt -binary -aes-256-gcm -in "$root/raw-evidence.tar.gz" -outform DER -out "$root/sealed.p7m" "$root/recipient.pem" >/dev/null 2>&1; then
+            echo 'HOLD: private evidence encryption failed.'
+            exit 1
+          fi
+          mv "$root/sealed.p7m" "$RUNNER_TEMP/sealed/evidence.p7m"
+          echo 'sealed=true' >>"$GITHUB_OUTPUT"
+          if [[ "$rc" != 0 ]]; then
+            echo 'HOLD: private execution incomplete or failed; sealed diagnostic evidence available.'
+            exit 1
+          fi
+          echo 'Private runner completed; independent receipt review still required.'
+      - name: Upload encrypted evidence only
+        if: always() && steps.relay.outputs.sealed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sealed-private-evidence
+          path: ${{ runner.temp }}/sealed/evidence.p7m
+          if-no-files-found: error
+          retention-days: 1
