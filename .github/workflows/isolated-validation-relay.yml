@@ -55,8 +55,8 @@ jobs:
           printf '%s\n' 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$root/known-hosts"
           export GIT_SSH_COMMAND="ssh -i $root/read-key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$root/known-hosts -o HostKeyAlgorithms=ssh-ed25519"
           export GIT_TERMINAL_PROMPT=0
-          source_sha=ca3f1beb28393003c244d49bd8ee1dc49e9e980e
-          launcher_sha=938bdce3755f9938a9259210652bdd7bd17ec769
+          source_sha=0fa26fc6c6dbdda2a6dc264945ae3186eaa7f1b9
+          launcher_sha=0c0156019b8ab80f93a232debf34b308b88ec825
           rc=0
           (
             set -e
