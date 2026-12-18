@@ -11,7 +11,8 @@ check() { # check <이름> <파일> <패턴>
   if grep -q "$3" "$2"; then note "PASS $1"; else note "FAIL $1 (pattern: $3)"; failed=1; fi
 }
 
-source /opt/ros/jazzy/setup.bash
+note "start verify_ch13"
+set +u; source /opt/ros/jazzy/setup.bash; set -u
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-42}"
 export PYTHONUNBUFFERED=1
@@ -22,7 +23,7 @@ note "ROS_DISTRO=$ROS_DISTRO DOMAIN=$ROS_DOMAIN_ID SHA=${GITHUB_SHA:-local}"
   && note "PASS rules tests" || { note "FAIL rules tests"; failed=1; }
 (cd ch13_ws && colcon build --symlink-install) > "$RUN/build.log" 2>&1 \
   && note "PASS colcon build" || { note "FAIL colcon build"; failed=1; }
-source ch13_ws/install/local_setup.bash
+set +u; source ch13_ws/install/local_setup.bash; set -u
 ros2 pkg executables ch13_basic ch13_state ch13_watchdog > "$RUN/executables.txt" 2>&1
 
 run_bg() { # run_bg <로그파일> <명령...>
@@ -69,5 +70,9 @@ check "heartbeat stopped" "$RUN/heartbeat_pub.log" "STOPPED"
 check "deadline missed detected" "$RUN/watchdog_sub.log" "DEADLINE_MISSED"
 check "watchdog done missed>=1" "$RUN/watchdog_sub.log" "missed=[1-9]"
 
+echo "===== summary ====="; cat "$RUN/summary.txt"
+for f in check.log build.log executables.txt topic_info.txt sensor_sub_reliable.log sensor_sub_best_effort.log state_sub_volatile.log state_sub_transient.log heartbeat_pub.log watchdog_sub.log; do
+  echo "===== $f ====="; cat "$RUN/$f" 2>/dev/null || true
+done
 if (( failed )); then note "CI HOLD: $RUN"; exit 1; fi
 note "CI PASS: $RUN"
