@@ -3,7 +3,7 @@
 # 리포지토리 루트에서 실행한다. ch13_ws/ 가 루트에 있다고 가정한다.
 set -u
 cd "$(dirname "$0")/.."
-RUN="results/ch13_ci_$(date -u +%Y%m%dT%H%M%SZ)_$$"
+RUN="results/ci_ch13_$(date -u +%Y%m%dT%H%M%SZ)_$$"
 mkdir -p "$RUN"
 failed=0
 note() { printf '%s\n' "$*" | tee -a "$RUN/summary.txt"; }
