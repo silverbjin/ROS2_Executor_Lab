@@ -23,7 +23,7 @@ class WatchdogSubscriber(Node):
             durability=DurabilityPolicy.VOLATILE,
             history=HistoryPolicy.KEEP_LAST,
             depth=10,
-            deadline=Duration(seconds=DEADLINE_S),
+            deadline=Duration(nanoseconds=int(DEADLINE_S * 1e9)),
         )
         events = SubscriptionEventCallbacks(
             deadline=self.on_deadline_missed,

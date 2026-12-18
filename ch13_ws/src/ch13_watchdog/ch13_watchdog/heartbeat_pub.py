@@ -26,7 +26,7 @@ class HeartbeatPublisher(Node):
             depth=10,
             # 발행자가 약속하는 최대 갱신 간격. 구독자 요구보다 길면
             # 호환되지 않으므로 양쪽이 같은 값을 쓴다.
-            deadline=Duration(seconds=DEADLINE_S),
+            deadline=Duration(nanoseconds=int(DEADLINE_S * 1e9)),
         )
         self.publisher = self.create_publisher(String, 'heartbeat', qos)
         self.seq = 0
