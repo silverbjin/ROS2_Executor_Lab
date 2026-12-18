@@ -41,7 +41,7 @@ grep -q "PASS D-01 build order" "$RUN/summary.txt" || failed=1
 set +u; source ch15_ws/install/local_setup.bash; set -u
 ros2 pkg prefix ch15_basic > "$RUN/source_after.log" 2>&1 \
   && note "PASS E-01 source-after package found" || { note "FAIL E-01 source-after"; failed=1; }
-ros2 pkg executables ch15_basic ch15_components > "$RUN/executables.txt" 2>&1
+{ ros2 pkg executables ch15_basic; ros2 pkg executables ch15_components; } > "$RUN/executables.txt" 2>&1
 check "E-04 talker executable registered" "$RUN/executables.txt" "ch15_basic talker"
 check "E-04 component executable registered" "$RUN/executables.txt" "talker_component_node"
 
