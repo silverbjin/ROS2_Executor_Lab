@@ -1,0 +1,82 @@
+{
+  "instructions": "독립 예측 후 실험. 입력 조건만 기재. 빈 칸은 본인 관측과 근거로 작성.",
+  "cases": [
+    {
+      "case": "D01-P",
+      "prediction": null,
+      "observations": null,
+      "explanation": null,
+      "evidence_path": null
+    },
+    {
+      "case": "D01-S",
+      "prediction": null,
+      "observations": null,
+      "explanation": null,
+      "evidence_path": null
+    },
+    {
+      "case": "D02-RR",
+      "prediction": null,
+      "observations": null,
+      "explanation": null,
+      "evidence_path": null
+    },
+    {
+      "case": "D02-RB",
+      "prediction": null,
+      "observations": null,
+      "explanation": null,
+      "evidence_path": null
+    },
+    {
+      "case": "D02-BR",
+      "prediction": null,
+      "observations": null,
+      "explanation": null,
+      "evidence_path": null
+    },
+    {
+      "case": "D02-BB",
+      "prediction": null,
+      "observations": null,
+      "explanation": null,
+      "evidence_path": null
+    },
+    {
+      "case": "D02-REC",
+      "prediction": null,
+      "observations": null,
+      "explanation": null,
+      "evidence_path": null
+    },
+    {
+      "case": "D03-TT",
+      "prediction": null,
+      "observations": null,
+      "explanation": null,
+      "evidence_path": null
+    },
+    {
+      "case": "D03-TV",
+      "prediction": null,
+      "observations": null,
+      "explanation": null,
+      "evidence_path": null
+    },
+    {
+      "case": "D03-VT",
+      "prediction": null,
+      "observations": null,
+      "explanation": null,
+      "evidence_path": null
+    },
+    {
+      "case": "D03-VV",
+      "prediction": null,
+      "observations": null,
+      "explanation": null,
+      "evidence_path": null
+    }
+  ]
+}
