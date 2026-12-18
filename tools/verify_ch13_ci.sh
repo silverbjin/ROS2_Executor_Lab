@@ -28,10 +28,10 @@ ros2 pkg executables ch13_basic ch13_state ch13_watchdog > "$RUN/executables.txt
 
 run_bg() { # run_bg <로그파일> <명령...>
   local log="$1"; shift
-  "$@" > "$log" 2>&1 &
+  setsid "$@" > "$log" 2>&1 &
   echo $!
 }
-stop_bg() { kill -INT "$1" 2>/dev/null; wait "$1" 2>/dev/null; true; }
+stop_bg() { kill -INT -- "-$1" 2>/dev/null; sleep 1; kill -TERM -- "-$1" 2>/dev/null; wait "$1" 2>/dev/null; true; }
 run_for() { # run_for <초> <로그파일> <명령...>
   local secs="$1" log="$2"; shift 2
   timeout -k 2 -s INT "$secs" "$@" > "$log" 2>&1 || true
