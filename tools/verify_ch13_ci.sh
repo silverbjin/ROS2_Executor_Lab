@@ -75,7 +75,7 @@ python3 - "$RUN" <<'PYEOF'
 import pathlib, sys
 run = pathlib.Path(sys.argv[1])
 text = (run / 'summary.txt').read_text()
-for name in ('watchdog_sub.log', 'topic_info.txt'):
+for name in ('watchdog_sub.log', 'heartbeat_pub.log', 'topic_info.txt'):
     text += f"\n--- {name} ---\n" + (run / name).read_text(errors='replace')
 enc = text.replace('%','%25').replace('\r','%0D').replace('\n','%0A')
 print(f"::notice title=CH13 summary::{enc}")

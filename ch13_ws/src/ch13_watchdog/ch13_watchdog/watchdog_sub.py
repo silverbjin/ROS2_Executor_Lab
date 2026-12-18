@@ -48,7 +48,8 @@ class WatchdogSubscriber(Node):
 def main():
     rclpy.init()
     node = WatchdogSubscriber()
-    print(f'Ready /ch13/heartbeat deadline={DEADLINE_S}s', flush=True)
+    print(f'Ready /ch13/heartbeat deadline={DEADLINE_S}s '
+          f'qos_deadline_ns={node.subscription.qos_profile.deadline.nanoseconds}', flush=True)
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
