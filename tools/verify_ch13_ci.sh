@@ -71,6 +71,12 @@ check "deadline missed detected" "$RUN/watchdog_sub.log" "DEADLINE_MISSED"
 check "watchdog done missed>=1" "$RUN/watchdog_sub.log" "missed=[1-9]"
 
 echo "===== summary ====="; cat "$RUN/summary.txt"
+python3 - "$RUN/summary.txt" <<'PYEOF'
+import pathlib, sys
+text = pathlib.Path(sys.argv[1]).read_text()
+enc = text.replace('%','%25').replace('\r','%0D').replace('\n','%0A')
+print(f"::notice title=CH13 summary::{enc}")
+PYEOF
 for f in check.log build.log executables.txt topic_info.txt sensor_sub_reliable.log sensor_sub_best_effort.log state_sub_volatile.log state_sub_transient.log heartbeat_pub.log watchdog_sub.log; do
   echo "===== $f ====="; cat "$RUN/$f" 2>/dev/null || true
 done
