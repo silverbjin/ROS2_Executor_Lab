@@ -4,6 +4,7 @@
 콜백만으로는 "조용함"을 알아챌 수 없다. 그래서 QoS 사건 콜백을 쓴다.
 """
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.duration import Duration
 from rclpy.event_handler import SubscriptionEventCallbacks
 from rclpy.node import Node
@@ -51,8 +52,9 @@ def main():
     print(f'Ready /ch13/heartbeat deadline={DEADLINE_S}s '
           f'qos_deadline_ns={node.subscription.qos_profile.deadline.nanoseconds}', flush=True)
     try:
-        rclpy.spin(node)
-    except KeyboardInterrupt:
+        while rclpy.ok():
+            rclpy.spin_once(node, timeout_sec=0.1)
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         print(f'DONE received={node.received} missed={node.missed}', flush=True)
