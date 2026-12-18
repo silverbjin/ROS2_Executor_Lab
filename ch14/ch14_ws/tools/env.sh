@@ -1,0 +1,5 @@
+# source tools/env.sh 로 사용한다. 다른 실습과 발견이 섞이지 않게 분리한다.
+source /opt/ros/jazzy/setup.bash
+[ -f install/local_setup.bash ] && source install/local_setup.bash
+export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-14}"
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
