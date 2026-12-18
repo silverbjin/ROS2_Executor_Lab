@@ -37,8 +37,18 @@ def main():
     rclpy.init()
     node = TimeCompare()
     try:
-        # 발견이 끝나고 버퍼에 변환이 쌓일 시간을 준 뒤 기준 시각을 찍는다.
-        node.spin_for(1.5)
+        # 발견이 끝나 변환이 실제로 버퍼에 들어온 뒤에야 기준 시각을 찍는다.
+        # 먼저 찍으면 버퍼 최초 데이터보다 과거를 조회해 외삽 예외가 난다.
+        deadline = time.monotonic() + 15.0
+        while True:
+            try:
+                node.lookup_x(rclpy.time.Time())
+                break
+            except TransformException:
+                if time.monotonic() > deadline:
+                    raise
+                node.spin_for(0.2)
+        node.spin_for(0.5)
         stamp_past = node.get_clock().now()
         node.spin_for(WAIT_S)
         try:
