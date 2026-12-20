@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<!-- LAB-A1 위반 재현용: ① Camera_Link 대문자 이름 ② lidar 고정 조인트
+     yaw 180도(축 방향 위반). standard_check가 위반 3건
+     (NAME:Camera_Link, MISSING:camera_link, AXIS:lidar_link)을 지목해야 한다. -->
+<robot name="adv_robot_axis_violation">
+  <link name="base_link"/>
+  <link name="lidar_link"/>
+  <link name="Camera_Link"/>
+  <link name="pan_link"/>
+  <link name="tilt_link"/>
+  <link name="ptz_camera_link"/>
+
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="0.3 0 0.2" rpy="0 0 3.141592653589793"/>
+  </joint>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="Camera_Link"/>
+    <origin xyz="0.2 0 0.3" rpy="0 0 0"/>
+  </joint>
+  <joint name="pan_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="pan_link"/>
+    <origin xyz="0.1 0 0.4" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.57" upper="1.57" effort="10" velocity="1"/>
+  </joint>
+  <joint name="tilt_joint" type="revolute">
+    <parent link="pan_link"/>
+    <child link="tilt_link"/>
+    <origin xyz="0 0 0.1" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.0" upper="1.0" effort="10" velocity="1"/>
+  </joint>
+  <joint name="ptz_camera_joint" type="fixed">
+    <parent link="tilt_link"/>
+    <child link="ptz_camera_link"/>
+    <origin xyz="0.05 0 0" rpy="0 0 0"/>
+  </joint>
+</robot>
