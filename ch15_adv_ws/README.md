@@ -25,7 +25,7 @@ source tools/env.sh
 ros2 launch ch15_adv_lifecycle stack.launch.py &
 ros2 run ch15_adv_lifecycle lifecycle_manager --mode bringup
 ros2 launch ch15_adv_launch robot.launch.py use_sensor:=false use_planner:=false
-ros2 launch ch15_adv_perf perf_composed.launch.py size_bytes:=500000 count:=100
+ros2 launch ch15_adv_perf perf_composed.launch.py size_bytes:=2000000 count:=100
 ```
 
 Docker 이미지 빌드·deb 생성은 CI 컨테이너 제약으로 의존성 점검

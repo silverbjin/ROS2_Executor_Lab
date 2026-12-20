@@ -28,7 +28,7 @@ DIAGNOSIS_RULES = [
 
 def diagnose(text):
     for code, needles in DIAGNOSIS_RULES:
-        if any(n in text for n in needles):
+        if all(n in text for n in needles):
             # PROCESS_EXIT는 respawn 복구 로그와 구분: 복구됐으면 정상 쪽
             if code == "PROCESS_EXIT" and "respawn" in text.lower() \
                     and "WATCHDOG_ALARM" not in text:

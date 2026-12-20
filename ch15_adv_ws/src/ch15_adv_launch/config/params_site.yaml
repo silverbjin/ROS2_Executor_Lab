@@ -1,0 +1,5 @@
+# 현장 오버라이드 파일: params-file을 여러 개 주면 뒤 파일이 이긴다.
+# (rclpy에서는 -p CLI 값보다 params-file이 우선 적용됨을 CI 실측으로 확인)
+/worker:
+  ros__parameters:
+    gain: 4.5

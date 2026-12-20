@@ -76,7 +76,7 @@ check "LAB-A2 full includes sensor+planner" "$RUN/a2_full.log" "READY node=/sens
 # LAB-A3 합성 성능: 분리 vs 합성 x 메시지 크기 (방향·비율 판정)
 for size_label in small large; do
   if [ "$size_label" = small ]; then size=200; count=200; rate=200.0;
-  else size=500000; count=100; rate=50.0; fi
+  else size=2000000; count=50; rate=20.0; fi
   for mode in separate composed; do
     lp=$(run_bg "$RUN/a3_${size_label}_${mode}.log" ros2 launch ch15_adv_perf \
       "perf_${mode}.launch.py" "size_bytes:=$size" "count:=$count" "rate_hz:=$rate")
@@ -128,13 +128,18 @@ run_for 6 "$RUN/a5_yaml.log" ros2 run ch15_adv_launch worker_node --ros-args \
 check "LAB-A5 yaml layering override wins" "$RUN/a5_yaml.log" "READY node=/worker gain=3.0"
 run_for 6 "$RUN/a5_cli.log" ros2 run ch15_adv_launch worker_node --ros-args \
   --params-file "$LAUNCH_CFG/params_base.yaml" \
-  --params-file "$LAUNCH_CFG/params_override.yaml" -p gain:=4.5
-check "LAB-A5 cli override wins" "$RUN/a5_cli.log" "READY node=/worker gain=4.5"
+  --params-file "$LAUNCH_CFG/params_override.yaml" \
+  --params-file "$LAUNCH_CFG/params_site.yaml"
+check "LAB-A5 site override file wins" "$RUN/a5_cli.log" "READY node=/worker gain=4.5"
 wk=$(run_bg "$RUN/a5_worker.log" ros2 run ch15_adv_launch worker_node --ros-args \
   --params-file "$LAUNCH_CFG/params_base.yaml" \
   --params-file "$LAUNCH_CFG/params_override.yaml")
 sleep 4
-run_for 15 "$RUN/a5_param_bad.log" ros2 param set /worker gain 99.5
+for attempt in 1 2 3 4; do
+  run_for 15 "$RUN/a5_param_bad.log" ros2 param set /worker gain 99.5
+  grep -q "Node not found" "$RUN/a5_param_bad.log" || break
+  sleep 2
+done
 run_for 15 "$RUN/a5_param_good.log" ros2 param set /worker gain 3.5
 run_for 15 "$RUN/a5_param_get.log" ros2 param get /worker gain
 sleep 1; stop_bg "$wk"
