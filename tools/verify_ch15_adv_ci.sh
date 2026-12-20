@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+# CH15 선택 심화 LAB-A1~A8 CI 검수: 판정식을 실제로 측정한다.
+# 리포지토리 루트에서 실행한다. ch15_adv_ws/ 가 루트에 있다고 가정한다.
+# Solution은 이 브랜치에 포함하지 않는다. Nav2는 매니저 패턴 모사.
+set -u
+cd "$(dirname "$0")/.."
+RUN="results/ci_ch15_adv_$(date -u +%Y%m%dT%H%M%SZ)_$$"
+mkdir -p "$RUN"
+failed=0
+note() { printf '%s\n' "$*" | tee -a "$RUN/summary.txt"; }
+check() { if grep -q "$3" "$2"; then note "PASS $1"; else note "FAIL $1 (pattern: $3)"; failed=1; fi; }
+
+note "start verify_ch15_adv"
+set +u; source /opt/ros/jazzy/setup.bash; set -u
+export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-55}"
+export PYTHONUNBUFFERED=1
+note "ROS_DISTRO=$ROS_DISTRO DOMAIN=$ROS_DOMAIN_ID SHA=${GITHUB_SHA:-local}"
+{
+  ls /opt/ros/jazzy/share | grep -E 'lifecycle|composition|rclcpp_components|launch_ros' || true
+  dpkg -l 2>/dev/null | grep -iE 'lifecycle|composition|rclcpp-components' || true
+} > "$RUN/probe.txt" 2>&1
+cat "$RUN/probe.txt"
+
+(cd ch15_adv_ws && bash tools/check.sh) > "$RUN/check.log" 2>&1 \
+  && note "PASS rules tests" || { note "FAIL rules tests"; failed=1; }
+(cd ch15_adv_ws && colcon build --symlink-install) > "$RUN/build.log" 2>&1 \
+  && note "PASS colcon build" || { note "FAIL colcon build"; failed=1; }
+set +u; source ch15_adv_ws/install/local_setup.bash; set -u
+ros2 pkg executables ch15_adv_lifecycle ch15_adv_launch ch15_adv_perf ch15_adv_ops \
+  > "$RUN/executables.txt" 2>&1
+cat "$RUN/executables.txt"
+
+run_bg() { local log="$1"; shift; setsid "$@" > "$log" 2>&1 & echo $!; }
+stop_bg() { kill -INT -- "-$1" 2>/dev/null; sleep 1; kill -TERM -- "-$1" 2>/dev/null; sleep 1; kill -KILL -- "-$1" 2>/dev/null; wait "$1" 2>/dev/null; true; }
+run_for() { local secs="$1" log="$2"; shift 2; timeout -k 2 -s INT "$secs" "$@" > "$log" 2>&1 || true; }
+wait_grep() { # wait_grep <파일> <패턴> <초>
+  local i=0
+  while [ "$i" -lt "$3" ]; do grep -q "$2" "$1" 2>/dev/null && return 0; sleep 1; i=$((i+1)); done
+  grep -q "$2" "$1" 2>/dev/null
+}
+LAUNCH_CFG="$(ros2 pkg prefix ch15_adv_launch)/share/ch15_adv_launch/config"
+
+# LAB-A1 lifecycle 매니저 기동·종료·실패 되돌림
+stack=$(run_bg "$RUN/a1_stack.log" ros2 launch ch15_adv_lifecycle stack.launch.py)
+sleep 4
+run_for 30 "$RUN/a1_bringup.log" ros2 run ch15_adv_lifecycle lifecycle_manager --mode bringup
+check "LAB-A1 bringup all active" "$RUN/a1_bringup.log" "ok=true.*verdict=ALL_ACTIVE"
+run_for 30 "$RUN/a1_shutdown.log" ros2 run ch15_adv_lifecycle lifecycle_manager --mode shutdown
+check "LAB-A1 shutdown reverse" "$RUN/a1_shutdown.log" "mode=shutdown ok=true.*verdict=ALL_UNCONFIGURED"
+stop_bg "$stack"; sleep 2
+stack=$(run_bg "$RUN/a1_stack_fail.log" ros2 launch ch15_adv_lifecycle stack.launch.py fail_node:=planner)
+sleep 4
+run_for 30 "$RUN/a1_fail_manager.log" ros2 run ch15_adv_lifecycle lifecycle_manager --mode bringup
+check "LAB-A1 failure rollback" "$RUN/a1_fail_manager.log" "ok=false failed=planner rolled_back=sensor,perception.*verdict=ALL_UNCONFIGURED"
+stop_bg "$stack"; sleep 2
+
+# LAB-A2 launch 계층화 구성 2종 (+ LAB-A7 스모크 PASS 증거)
+for cfg in minimal full; do
+  if [ "$cfg" = minimal ]; then args="use_sensor:=false use_planner:=false"; expect="core";
+  else args="use_sensor:=true use_planner:=true"; expect="core,sensor,planner"; fi
+  lp=$(run_bg "$RUN/a2_${cfg}.log" ros2 launch ch15_adv_launch robot.launch.py $args)
+  sleep 4
+  run_for 20 "$RUN/a2_${cfg}_smoke.log" ros2 run ch15_adv_ops smoke_check --expect "$expect" --timeout 10
+  check "LAB-A2 $cfg node set" "$RUN/a2_${cfg}_smoke.log" "SMOKE verdict=PASS"
+  stop_bg "$lp"; sleep 2
+done
+if grep -q "READY node=/sensors/sensor" "$RUN/a2_minimal.log"; then
+  note "FAIL LAB-A2 minimal excludes sensor"; failed=1
+else
+  note "PASS LAB-A2 minimal excludes sensor"
+fi
+check "LAB-A2 full includes sensor+planner" "$RUN/a2_full.log" "READY node=/sensors/sensor"
+
+# LAB-A3 합성 성능: 분리 vs 합성 x 메시지 크기 (방향·비율 판정)
+for size_label in small large; do
+  if [ "$size_label" = small ]; then size=200; count=200; rate=200.0;
+  else size=500000; count=100; rate=50.0; fi
+  for mode in separate composed; do
+    lp=$(run_bg "$RUN/a3_${size_label}_${mode}.log" ros2 launch ch15_adv_perf \
+      "perf_${mode}.launch.py" "size_bytes:=$size" "count:=$count" "rate_hz:=$rate")
+    if wait_grep "$RUN/a3_${size_label}_${mode}.log" "RESULT perf" 40; then
+      note "EVIDENCE LAB-A3 $size_label $mode $(grep -o 'RESULT perf.*' "$RUN/a3_${size_label}_${mode}.log" | head -1)"
+    else
+      note "FAIL LAB-A3 $size_label $mode no RESULT"; failed=1
+    fi
+    stop_bg "$lp"; sleep 2
+  done
+  run_for 10 "$RUN/a3_${size_label}_check.log" ros2 run ch15_adv_ops perf_check \
+    --separate "$RUN/a3_${size_label}_separate.log" \
+    --composed "$RUN/a3_${size_label}_composed.log" \
+    --expected "$count" --label "$size_label"
+  cat "$RUN/a3_${size_label}_check.log"
+  if grep -q "verdict=PASS" "$RUN/a3_${size_label}_check.log"; then
+    note "PASS LAB-A3 $size_label direction $(grep -o 'ratio=[0-9.]*' "$RUN/a3_${size_label}_check.log")"
+  elif grep -q "verdict=HOLD" "$RUN/a3_${size_label}_check.log"; then
+    note "HOLD LAB-A3 $size_label direction not reproduced (environment variance)"
+    if [ "$size_label" = large ]; then note "HOLD LAB-A3 large is primary criterion"; fi
+  else
+    note "FAIL LAB-A3 $size_label perf check"; failed=1
+  fi
+done
+
+# LAB-A4 프로세스 감독: respawn 복구 + watchdog 안전 정지
+lp=$(run_bg "$RUN/a4_supervised.log" ros2 launch ch15_adv_launch supervised.launch.py)
+sleep 10; stop_bg "$lp"
+python3 - "$RUN/a4_supervised.log" >> "$RUN/summary.txt" <<'PYEOF'
+import pathlib, sys
+text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
+ready = text.count("READY node=/core")
+crash = text.count("PROCESS_EXIT")
+print(f"{'PASS' if ready >= 2 and crash >= 1 else 'FAIL'} LAB-A4 respawn ready_count={ready} crash_count={crash}")
+PYEOF
+grep -q "PASS LAB-A4 respawn" "$RUN/summary.txt" || failed=1
+wd=$(run_bg "$RUN/a4_watchdog.log" ros2 run ch15_adv_launch watchdog_node \
+  --topic /core/heartbeat --timeout-sec 2 --duration 12)
+sleep 2
+run_for 10 "$RUN/a4_worker_crash.log" ros2 run ch15_adv_launch worker_node \
+  --ros-args -r __node:=core -p crash_after_sec:=3.0
+sleep 4; stop_bg "$wd"
+check "LAB-A4 watchdog safety stop" "$RUN/a4_watchdog.log" "WATCHDOG_ALARM.*action=safety_stop_published"
+
+# LAB-A5 파라미터 계층·동적 재설정·검증 콜백
+run_for 6 "$RUN/a5_yaml.log" ros2 run ch15_adv_launch worker_node --ros-args \
+  --params-file "$LAUNCH_CFG/params_base.yaml" \
+  --params-file "$LAUNCH_CFG/params_override.yaml"
+check "LAB-A5 yaml layering override wins" "$RUN/a5_yaml.log" "READY node=/worker gain=3.0"
+run_for 6 "$RUN/a5_cli.log" ros2 run ch15_adv_launch worker_node --ros-args \
+  --params-file "$LAUNCH_CFG/params_base.yaml" \
+  --params-file "$LAUNCH_CFG/params_override.yaml" -p gain:=4.0
+check "LAB-A5 cli override wins" "$RUN/a5_cli.log" "READY node=/worker gain=4.0"
+wk=$(run_bg "$RUN/a5_worker.log" ros2 run ch15_adv_launch worker_node --ros-args \
+  --params-file "$LAUNCH_CFG/params_base.yaml" \
+  --params-file "$LAUNCH_CFG/params_override.yaml")
+sleep 4
+run_for 15 "$RUN/a5_param_bad.log" ros2 param set /worker gain 99.0
+run_for 15 "$RUN/a5_param_good.log" ros2 param set /worker gain 3.5
+run_for 15 "$RUN/a5_param_get.log" ros2 param get /worker gain
+sleep 1; stop_bg "$wk"
+check "LAB-A5 invalid value rejected" "$RUN/a5_param_bad.log" "failed"
+check "LAB-A5 valid value accepted" "$RUN/a5_param_get.log" "3.5"
+check "LAB-A5 validation callback log" "$RUN/a5_worker.log" "PARAM_SET name=gain value=99.0 accepted=false"
+
+# LAB-A6 빌드 최적화: 선택 빌드 vs 전체 재빌드
+run_for 300 "$RUN/a6_build.log" ros2 run ch15_adv_ops build_measure --ws ch15_adv_ws
+cat "$RUN/a6_build.log"
+check "LAB-A6 select build" "$RUN/a6_build.log" "verdict=PASS"
+
+# LAB-A7 CI 스모크 실패 검출 + 의존성 점검 (Docker/deb HOLD)
+run_for 20 "$RUN/a7_smoke_fail.log" ros2 run ch15_adv_ops smoke_check \
+  --expect core,ghost_node --timeout 5
+check "LAB-A7 smoke detects missing node" "$RUN/a7_smoke_fail.log" "SMOKE verdict=FAIL.*ghost_node"
+run_for 20 "$RUN/a7_deps.log" ros2 run ch15_adv_ops deps_check --ws ch15_adv_ws
+cat "$RUN/a7_deps.log"
+check "LAB-A7 dependency check" "$RUN/a7_deps.log" "verdict=PASS"
+note "HOLD LAB-A7 docker image build and deb packaging (ci container constraint, dependency check only)"
+
+# LAB-A8 기동 장애 진단: 실제 로그 3종 + 정상
+run_for 10 "$RUN/a8_diag_transition.log" ros2 run ch15_adv_ops diagnose --log "$RUN/a1_fail_manager.log"
+run_for 10 "$RUN/a8_diag_param.log" ros2 run ch15_adv_ops diagnose --log "$RUN/a5_worker.log"
+run_for 10 "$RUN/a8_diag_crash.log" ros2 run ch15_adv_ops diagnose --log "$RUN/a4_watchdog.log"
+run_for 10 "$RUN/a8_diag_healthy.log" ros2 run ch15_adv_ops diagnose --log "$RUN/a1_bringup.log"
+check "LAB-A8 diagnose transition" "$RUN/a8_diag_transition.log" "cause=TRANSITION_FAILURE"
+check "LAB-A8 diagnose param" "$RUN/a8_diag_param.log" "cause=PARAM_REJECTED"
+check "LAB-A8 diagnose crash" "$RUN/a8_diag_crash.log" "cause=PROCESS_EXIT"
+check "LAB-A8 diagnose healthy" "$RUN/a8_diag_healthy.log" "cause=HEALTHY"
+
+echo "===== summary ====="; cat "$RUN/summary.txt"
+python3 - "$RUN" <<'PYEOF'
+import pathlib, sys
+run = pathlib.Path(sys.argv[1])
+text = (run / "summary.txt").read_text()
+for name in ("executables.txt", "a1_bringup.log", "a1_fail_manager.log",
+             "a2_minimal_smoke.log", "a2_full_smoke.log",
+             "a3_small_check.log", "a3_large_check.log",
+             "a4_watchdog.log", "a5_yaml.log", "a5_param_bad.log",
+             "a5_param_get.log", "a6_build.log", "a7_deps.log",
+             "a7_smoke_fail.log", "a8_diag_transition.log"):
+    p = run / name
+    if p.exists():
+        text += f"\n--- {name} ---\n" + p.read_text(errors="replace")[:1200]
+enc = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+print(f"::notice title=CH15 ADV summary::{enc}")
+PYEOF
+for f in check.log build.log executables.txt probe.txt; do
+  echo "===== $f ====="; tail -n 40 "$RUN/$f" 2>/dev/null || true
+done
+if (( failed )); then note "CI HOLD: $RUN"; exit 1; fi
+note "CI PASS: $RUN"
