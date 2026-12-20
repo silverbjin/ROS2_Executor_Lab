@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fast DDS 프로파일 예시 (LAB-A3). 적용: FASTDDS_DEFAULT_PROFILES_FILE -->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+  <participant profile_name="ch13_adv_participant" is_default_profile="true">
+    <rtps>
+      <name>ch13_adv</name>
+      <builtin>
+        <discovery_config>
+          <leaseDuration>
+            <sec>10</sec>
+            <nanosec>0</nanosec>
+          </leaseDuration>
+        </discovery_config>
+      </builtin>
+    </rtps>
+  </participant>
+</profiles>
