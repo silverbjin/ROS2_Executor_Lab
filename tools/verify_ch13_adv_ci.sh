@@ -72,7 +72,7 @@ sub=$(run_bg "$RUN/a1_sub.log" ros2 run ch13_adv_profile stream_sub \
 sleep 3
 run_for 10 "$RUN/a1_pub.log" ros2 run ch13_adv_profile stream_pub \
   --topic /ch13_adv/camera --rate 30 --count 90 --size 2000 \
-  --reliability best_effort --depth 1
+  --reliability best_effort --depth 1 --warmup-sec 3
 sleep 1; stop_bg "$sub"
 python3 - "$RUN/a1_sub.log" >> "$RUN/summary.txt" <<'PYEOF'
 import pathlib, re, sys
@@ -95,9 +95,9 @@ for cond in clean loss retry; do
     --topic /ch13_adv/stream --duration 15 --reliability best_effort --depth 50)
   proxy=$(run_bg "$RUN/a2_${cond}_proxy.log" ros2 run ch13_adv_network loss_proxy \
     --in-topic /ch13_adv/raw --out-topic /ch13_adv/stream $pargs)
-  sleep 5
+  sleep 2
   run_for 10 "$RUN/a2_${cond}_pub.log" ros2 run ch13_adv_profile stream_pub \
-    --topic /ch13_adv/raw --rate 20 --count 100 --reliability reliable --depth 50
+    --topic /ch13_adv/raw --rate 20 --count 100 --reliability reliable --depth 50 --warmup-sec 4
   sleep 2; stop_bg "$sub"; stop_bg "$proxy"
 done
 python3 - "$RUN" >> "$RUN/summary.txt" <<'PYEOF'
@@ -157,7 +157,7 @@ sub=$(run_bg "$RUN/a4_blocked_sub.log" env ROS_AUTOMATIC_DISCOVERY_RANGE=OFF \
   ros2 run ch13_adv_discovery node_sub --topic status --duration 12)
 sleep 1
 run_for 10 "$RUN/a4_blocked_pub.log" env ROS_AUTOMATIC_DISCOVERY_RANGE=OFF \
-  ros2 run ch13_adv_discovery node_pub --topic status --count 20 --rate 10
+  ros2 run ch13_adv_discovery node_pub --topic status --count 20 --rate 10 --warmup-sec 4
 sleep 1; stop_bg "$sub"
 check "LAB-A4 blocked discovery" "$RUN/a4_blocked_sub.log" "received=0"
 if command -v fastdds >/dev/null 2>&1; then
@@ -174,7 +174,7 @@ if command -v fastdds >/dev/null 2>&1; then
       ros2 run ch13_adv_discovery node_sub --topic status --duration 14)
     sleep 5
     run_for 10 "$RUN/a4_server_${mode}_pub.log" env $denv \
-      ros2 run ch13_adv_discovery node_pub --topic status --count 20 --rate 10
+      ros2 run ch13_adv_discovery node_pub --topic status --count 20 --rate 10 --warmup-sec 4
     sleep 1; stop_bg "$sub"
   done
   stop_bg "$srv"

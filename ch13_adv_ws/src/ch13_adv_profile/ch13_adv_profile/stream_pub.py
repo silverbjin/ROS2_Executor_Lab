@@ -46,10 +46,14 @@ class StreamPub(Node):
         self.args = args
         self.pub = self.create_publisher(String, args.topic, make_qos(args))
         self.seq = 0
+        # 발견·매칭이 끝난 뒤 발행 시작 (컨테이너 발견 지연 실측 대응)
+        self.start_at = time.time() + args.warmup_sec
         self.timer = self.create_timer(1.0 / args.rate, self.on_timer)
         self.done_at = None
 
     def on_timer(self):
+        if time.time() < self.start_at:
+            return
         if self.seq >= self.args.count:
             if self.done_at is None:
                 self.done_at = time.time()
@@ -68,6 +72,8 @@ def main():
     parser.add_argument("--rate", type=float, default=20.0)
     parser.add_argument("--count", type=int, default=100)
     parser.add_argument("--size", type=int, default=0)
+    parser.add_argument("--warmup-sec", type=float, default=0.0,
+                        help="발행 시작 전 발견 예열 시간")
     parser.add_argument("--hold-sec", type=float, default=0.0,
                         help="발행 완료 후 노드를 유지하는 시간(침묵 재현)")
     add_qos_args(parser)

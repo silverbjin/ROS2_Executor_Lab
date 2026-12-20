@@ -15,6 +15,7 @@ def main():
     parser.add_argument("--topic", default="status")
     parser.add_argument("--count", type=int, default=20)
     parser.add_argument("--rate", type=float, default=10.0)
+    parser.add_argument("--warmup-sec", type=float, default=0.0)
     args, _ = parser.parse_known_args()
     rclpy.init()
     node = Node("node_pub", namespace=args.namespace or None)
@@ -22,6 +23,9 @@ def main():
                      history=HistoryPolicy.KEEP_LAST, depth=50)
     pub = node.create_publisher(String, args.topic, qos)
     seq = 0
+    warm_end = time.time() + args.warmup_sec
+    while rclpy.ok() and time.time() < warm_end:
+        rclpy.spin_once(node, timeout_sec=0.05)
     try:
         while rclpy.ok() and seq < args.count:
             seq += 1
