@@ -118,6 +118,14 @@ def main():
             last_error = None
             deadline = time.monotonic() + args.timeout
             while time.monotonic() < deadline:
+                if args.stamp_mode == "now":
+                    # 현재 시점 조회는 재시도마다 시점을 새로 찍는다.
+                    # 고정하면 오프셋 주입(LAB-A5)에서도 데이터가 따라잡아
+                    # 실패가 재현되지 않는다.
+                    # 발행 주기(10 Hz) 안쪽 근사로 0.15 s를 뺀다.
+                    # 오프셋 -0.4 s 주입에서는 여전히 미래 조회라 실패한다.
+                    stamp = (node.get_clock().now()
+                             - Duration(seconds=0.15))
                 try:
                     transform = node.lookup(args.target, args.source, stamp,
                                             wait_s=0.2)

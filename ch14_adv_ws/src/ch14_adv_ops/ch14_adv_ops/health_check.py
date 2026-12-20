@@ -59,6 +59,11 @@ def main():
     rclpy.init()
     node = HealthCheck(args.parent, args.child)
     try:
+        # 발견 지연이 주기 측정을 깎지 않도록 1 s 예열 후 계수를 리셋한다.
+        warm_end = time.monotonic() + 1.0
+        while time.monotonic() < warm_end:
+            rclpy.spin_once(node, timeout_sec=0.05)
+        node.count = 0
         end = time.monotonic() + args.window
         while time.monotonic() < end:
             rclpy.spin_once(node, timeout_sec=0.05)

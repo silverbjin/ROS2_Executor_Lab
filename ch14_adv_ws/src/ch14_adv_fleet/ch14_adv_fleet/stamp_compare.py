@@ -63,7 +63,10 @@ def main():
             return
         print(f"PAST_YAW={past_yaw:.3f}", flush=True)
         print(f"NOW_YAW={now_yaw:.3f}", flush=True)
-        print(f"DIFF_YAW={now_yaw - past_yaw:.3f}", flush=True)
+        # yaw는 -pi~pi로 감기므로 차이를 같은 범위로 정규화한다.
+        diff = math.atan2(math.sin(now_yaw - past_yaw),
+                          math.cos(now_yaw - past_yaw))
+        print(f"DIFF_YAW={diff:.3f}", flush=True)
     finally:
         node.destroy_node()
         rclpy.try_shutdown()
