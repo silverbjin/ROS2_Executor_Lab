@@ -9,6 +9,7 @@ setup(
         ('share/ament_index/resource_index/packages', ['resource/ch13_adv_discovery']),
         ('share/ch13_adv_discovery', ['package.xml']),
         ('share/ch13_adv_discovery/launch', ['launch/domain_separation.launch.py']),
+        ('share/ch13_adv_discovery/config', ['config/fastdds_client_profile.xml']),
     ],
     install_requires=['setuptools'],
     zip_safe=False,

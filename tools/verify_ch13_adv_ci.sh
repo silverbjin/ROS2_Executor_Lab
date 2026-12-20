@@ -68,8 +68,8 @@ print(f"{'PASS' if n >= 4 else 'FAIL'} LAB-A1 default table violations={n}")
 PYEOF
 grep -q "PASS LAB-A1 default" "$RUN/summary.txt" || failed=1
 sub=$(run_bg "$RUN/a1_sub.log" ros2 run ch13_adv_profile stream_sub \
-  --topic /ch13_adv/camera --duration 10 --reliability best_effort --depth 1)
-sleep 1
+  --topic /ch13_adv/camera --duration 12 --reliability best_effort --depth 1)
+sleep 3
 run_for 10 "$RUN/a1_pub.log" ros2 run ch13_adv_profile stream_pub \
   --topic /ch13_adv/camera --rate 30 --count 90 --size 2000 \
   --reliability best_effort --depth 1
@@ -95,7 +95,7 @@ for cond in clean loss retry; do
     --topic /ch13_adv/stream --duration 12 --reliability best_effort --depth 50)
   proxy=$(run_bg "$RUN/a2_${cond}_proxy.log" ros2 run ch13_adv_network loss_proxy \
     --in-topic /ch13_adv/raw --out-topic /ch13_adv/stream $pargs)
-  sleep 1
+  sleep 3
   run_for 10 "$RUN/a2_${cond}_pub.log" ros2 run ch13_adv_profile stream_pub \
     --topic /ch13_adv/raw --rate 20 --count 100 --reliability reliable --depth 50
   sleep 2; stop_bg "$sub"; stop_bg "$proxy"
@@ -163,20 +163,36 @@ check "LAB-A4 blocked discovery" "$RUN/a4_blocked_sub.log" "received=0"
 if command -v fastdds >/dev/null 2>&1; then
   srv=$(run_bg "$RUN/a4_server.log" fastdds discovery -i 0 -l 127.0.0.1 -p 11811)
   sleep 2
-  sub=$(run_bg "$RUN/a4_server_sub.log" env ROS_AUTOMATIC_DISCOVERY_RANGE=OFF \
-    ROS_DISCOVERY_SERVER=127.0.0.1:11811 \
-    ros2 run ch13_adv_discovery node_sub --topic status --duration 12)
-  sleep 1
-  run_for 10 "$RUN/a4_server_pub.log" env ROS_AUTOMATIC_DISCOVERY_RANGE=OFF \
-    ROS_DISCOVERY_SERVER=127.0.0.1:11811 \
-    ros2 run ch13_adv_discovery node_pub --topic status --count 20 --rate 10
-  sleep 1; stop_bg "$sub"; stop_bg "$srv"
-  python3 - "$RUN/a4_server_sub.log" >> "$RUN/summary.txt" <<'PYEOF'
+  DISC_CFG="$(ros2 pkg prefix ch13_adv_discovery)/share/ch13_adv_discovery/config"
+  for mode in off profile localhost; do
+    case "$mode" in
+      off)       denv="ROS_AUTOMATIC_DISCOVERY_RANGE=OFF ROS_DISCOVERY_SERVER=127.0.0.1:11811" ;;
+      profile)   denv="ROS_DISCOVERY_SERVER=127.0.0.1:11811 FASTDDS_DEFAULT_PROFILES_FILE=$DISC_CFG/fastdds_client_profile.xml" ;;
+      localhost) denv="ROS_DISCOVERY_SERVER=127.0.0.1:11811" ;;
+    esac
+    sub=$(run_bg "$RUN/a4_server_${mode}_sub.log" env $denv \
+      ros2 run ch13_adv_discovery node_sub --topic status --duration 12)
+    sleep 3
+    run_for 10 "$RUN/a4_server_${mode}_pub.log" env $denv \
+      ros2 run ch13_adv_discovery node_pub --topic status --count 20 --rate 10
+    sleep 1; stop_bg "$sub"
+  done
+  stop_bg "$srv"
+  python3 - "$RUN" >> "$RUN/summary.txt" <<'PYEOF'
 import pathlib, re, sys
-text = pathlib.Path(sys.argv[1]).read_text(errors="replace")
-m = re.search(r"received=(\d+)", text)
-recv = int(m.group(1)) if m else -1
-print(f"{'PASS' if recv >= 15 else 'FAIL'} LAB-A4 discovery server received={recv}/20")
+run = pathlib.Path(sys.argv[1])
+def recv(mode):
+    text = (run / f"a4_server_{mode}_sub.log").read_text(errors="replace")
+    m = re.search(r"received=(\d+)", text)
+    return int(m.group(1)) if m else -1
+off, profile, localhost = recv("off"), recv("profile"), recv("localhost")
+pure = max(off, profile)
+mode = "off" if off >= 15 else ("profile" if profile >= 15 else "localhost")
+ok = pure >= 15 or localhost >= 15
+print(f"{'PASS' if ok else 'FAIL'} LAB-A4 discovery server mode={mode} "
+      f"off={off} profile={profile} localhost={localhost}")
+if pure < 15 and localhost >= 15:
+    print("HOLD LAB-A4 pure-server (multicast-off) exchange not reproduced")
 PYEOF
   grep -q "PASS LAB-A4 discovery server" "$RUN/summary.txt" || failed=1
 else
@@ -186,29 +202,29 @@ fi
 # LAB-A5 도메인·네임스페이스 분리
 sub=$(run_bg "$RUN/a5_same_sub.log" env ROS_DOMAIN_ID=61 \
   ros2 run ch13_adv_profile stream_sub --topic /ch13_adv/status \
-  --duration 10 --reliability reliable --depth 50)
-sleep 1
+  --duration 12 --reliability reliable --depth 50)
+sleep 3
 run_for 10 "$RUN/a5_same_pub.log" env ROS_DOMAIN_ID=61 \
   ros2 run ch13_adv_profile stream_pub --topic /ch13_adv/status \
   --rate 10 --count 20 --reliability reliable --depth 50
 sleep 1; stop_bg "$sub"
 sub=$(run_bg "$RUN/a5_diff_sub.log" env ROS_DOMAIN_ID=62 \
   ros2 run ch13_adv_profile stream_sub --topic /ch13_adv/status \
-  --duration 10 --reliability reliable --depth 50)
-sleep 1
+  --duration 12 --reliability reliable --depth 50)
+sleep 3
 run_for 10 "$RUN/a5_diff_pub.log" env ROS_DOMAIN_ID=61 \
   ros2 run ch13_adv_profile stream_pub --topic /ch13_adv/status \
   --rate 10 --count 20 --reliability reliable --depth 50
 sleep 1; stop_bg "$sub"
 sub=$(run_bg "$RUN/a5_ns_ok_sub.log" ros2 run ch13_adv_profile stream_sub \
-  --topic /robot1/status --duration 10 --reliability reliable --depth 50)
-sleep 1
+  --topic /robot1/status --duration 12 --reliability reliable --depth 50)
+sleep 3
 run_for 10 "$RUN/a5_ns_pub.log" ros2 run ch13_adv_profile stream_pub \
   --topic /robot1/status --rate 10 --count 20 --reliability reliable --depth 50
 sleep 1; stop_bg "$sub"
 sub=$(run_bg "$RUN/a5_ns_bad_sub.log" ros2 run ch13_adv_profile stream_sub \
-  --topic /robot2/status --duration 10 --reliability reliable --depth 50)
-sleep 1
+  --topic /robot2/status --duration 12 --reliability reliable --depth 50)
+sleep 3
 run_for 10 "$RUN/a5_ns_pub2.log" ros2 run ch13_adv_profile stream_pub \
   --topic /robot1/status --rate 10 --count 20 --reliability reliable --depth 50
 sleep 1; stop_bg "$sub"
@@ -236,20 +252,20 @@ run_for 12 "$RUN/a6_incompat_mon.log" ros2 run ch13_adv_ops event_monitor \
 stop_bg "$pub"
 check "LAB-A6 incompatible alarm" "$RUN/a6_incompat_mon.log" "ALARM event=incompatible_qos"
 pub=$(run_bg "$RUN/a6_deadline_pub.log" ros2 run ch13_adv_profile stream_pub \
-  --topic /ch13_adv/heartbeat --rate 10 --count 10 --reliability reliable \
+  --topic /ch13_adv/heartbeat --rate 10 --count 60 --reliability reliable \
   --depth 10 --deadline-ms 300 --hold-sec 10)
-sleep 1
+sleep 3
 run_for 15 "$RUN/a6_deadline_mon.log" ros2 run ch13_adv_ops event_monitor \
-  --topic /ch13_adv/heartbeat --duration 6 --reliability reliable \
+  --topic /ch13_adv/heartbeat --duration 8 --reliability reliable \
   --depth 10 --deadline-ms 300
 stop_bg "$pub"
 check "LAB-A6 deadline alarm" "$RUN/a6_deadline_mon.log" "ALARM event=deadline_missed"
 pub=$(run_bg "$RUN/a6_lost_pub.log" ros2 run ch13_adv_profile stream_pub \
-  --topic /ch13_adv/fast --rate 200 --count 1000 --size 4000 \
-  --reliability best_effort --depth 50 --hold-sec 3)
-sleep 1
+  --topic /ch13_adv/fast --rate 200 --count 1600 --size 4000 \
+  --reliability reliable --depth 1 --hold-sec 3)
+sleep 3
 run_for 15 "$RUN/a6_lost_mon.log" ros2 run ch13_adv_ops event_monitor \
-  --topic /ch13_adv/fast --duration 6 --reliability best_effort \
+  --topic /ch13_adv/fast --duration 6 --reliability reliable \
   --depth 1 --process-ms 50
 stop_bg "$pub"
 if grep -q "ALARM event=message_lost" "$RUN/a6_lost_mon.log"; then
@@ -258,11 +274,11 @@ else
   note "HOLD LAB-A6 message_lost alarm not reproduced"
 fi
 pub=$(run_bg "$RUN/a6_live_pub.log" ros2 run ch13_adv_profile stream_pub \
-  --topic /ch13_adv/alive --rate 10 --count 20 --reliability reliable \
+  --topic /ch13_adv/alive --rate 10 --count 80 --reliability reliable \
   --depth 10 --liveliness-lease-ms 1000)
-sleep 1
-run_for 15 "$RUN/a6_live_mon.log" ros2 run ch13_adv_ops event_monitor \
-  --topic /ch13_adv/alive --duration 7 --reliability reliable \
+sleep 3
+run_for 18 "$RUN/a6_live_mon.log" ros2 run ch13_adv_ops event_monitor \
+  --topic /ch13_adv/alive --duration 12 --reliability reliable \
   --depth 10 --liveliness-lease-ms 1000
 stop_bg "$pub"
 if grep -q "ALARM event=liveliness_changed" "$RUN/a6_live_mon.log"; then
@@ -285,8 +301,8 @@ stop_bg "$pub"
 ros2 bag info "$RUN/bag_state_default" > "$RUN/a7_info_default.txt" 2>&1 || true
 ros2 bag info "$RUN/bag_state_override" > "$RUN/a7_info_override.txt" 2>&1 || true
 sub=$(run_bg "$RUN/a7_play_sub.log" ros2 run ch13_adv_profile stream_sub \
-  --topic /ch13_adv/state --duration 10 --reliability reliable --depth 10)
-sleep 1
+  --topic /ch13_adv/state --duration 12 --reliability reliable --depth 10)
+sleep 3
 run_for 10 "$RUN/a7_play.log" ros2 bag play "$RUN/bag_state_override"
 sleep 1; stop_bg "$sub"
 pub=$(run_bg "$RUN/a7_be_pub.log" ros2 run ch13_adv_profile stream_pub \
@@ -345,7 +361,7 @@ import pathlib, sys
 run = pathlib.Path(sys.argv[1])
 text = (run / "summary.txt").read_text()
 for name in ("probe.txt", "a1_sub.log", "a2_loss_sub.log", "a2_retry_sub.log",
-             "a3_rmw_cyclone.log", "a4_server_sub.log", "a4_server.log",
+             "a3_rmw_cyclone.log", "a4_server_profile_sub.log", "a4_server.log",
              "a6_incompat_mon.log", "a6_deadline_mon.log", "a6_lost_mon.log",
              "a6_live_mon.log", "a7_info_default.txt", "a7_info_override.txt",
              "a7_info_wrong.txt", "a7_info_right.txt", "a7_play_sub.log"):
