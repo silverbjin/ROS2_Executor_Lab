@@ -203,7 +203,7 @@ fi
 sub=$(run_bg "$RUN/a5_same_sub.log" env ROS_DOMAIN_ID=61 \
   ros2 run ch13_adv_profile stream_sub --topic /ch13_adv/status \
   --duration 14 --reliability reliable --depth 50)
-sleep 5
+sleep 2
 run_for 10 "$RUN/a5_same_pub.log" env ROS_DOMAIN_ID=61 \
   ros2 run ch13_adv_profile stream_pub --topic /ch13_adv/status \
   --rate 10 --count 20 --reliability reliable --depth 50 --warmup-sec 4
@@ -211,20 +211,20 @@ sleep 1; stop_bg "$sub"
 sub=$(run_bg "$RUN/a5_diff_sub.log" env ROS_DOMAIN_ID=62 \
   ros2 run ch13_adv_profile stream_sub --topic /ch13_adv/status \
   --duration 14 --reliability reliable --depth 50)
-sleep 5
+sleep 2
 run_for 10 "$RUN/a5_diff_pub.log" env ROS_DOMAIN_ID=61 \
   ros2 run ch13_adv_profile stream_pub --topic /ch13_adv/status \
   --rate 10 --count 20 --reliability reliable --depth 50 --warmup-sec 4
 sleep 1; stop_bg "$sub"
 sub=$(run_bg "$RUN/a5_ns_ok_sub.log" ros2 run ch13_adv_profile stream_sub \
   --topic /robot1/status --duration 14 --reliability reliable --depth 50)
-sleep 5
+sleep 2
 run_for 10 "$RUN/a5_ns_pub.log" ros2 run ch13_adv_profile stream_pub \
   --topic /robot1/status --rate 10 --count 20 --reliability reliable --depth 50 --warmup-sec 4
 sleep 1; stop_bg "$sub"
 sub=$(run_bg "$RUN/a5_ns_bad_sub.log" ros2 run ch13_adv_profile stream_sub \
   --topic /robot2/status --duration 14 --reliability reliable --depth 50)
-sleep 5
+sleep 2
 run_for 10 "$RUN/a5_ns_pub2.log" ros2 run ch13_adv_profile stream_pub \
   --topic /robot1/status --rate 10 --count 20 --reliability reliable --depth 50 --warmup-sec 4
 sleep 1; stop_bg "$sub"
@@ -362,7 +362,7 @@ run = pathlib.Path(sys.argv[1])
 text = (run / "summary.txt").read_text()
 for name in ("probe.txt", "a1_sub.log", "a2_loss_sub.log", "a2_retry_sub.log",
              "a3_rmw_cyclone.log", "a4_server_profile_sub.log", "a4_server.log",
-             "a6_incompat_mon.log", "a6_deadline_mon.log", "a6_lost_mon.log",
+             "a5_same_sub.log", "a5_ns_ok_sub.log", "a6_incompat_mon.log", "a6_deadline_mon.log", "a6_lost_mon.log",
              "a6_live_mon.log", "a7_info_default.txt", "a7_info_override.txt",
              "a7_info_wrong.txt", "a7_info_right.txt", "a7_play_sub.log"):
     p = run / name
