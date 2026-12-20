@@ -1,0 +1,3 @@
+/worker:
+  ros__parameters:
+    gain: 3.0
