@@ -206,7 +206,7 @@ sub=$(run_bg "$RUN/a5_same_sub.log" env ROS_DOMAIN_ID=61 \
 sleep 5
 run_for 10 "$RUN/a5_same_pub.log" env ROS_DOMAIN_ID=61 \
   ros2 run ch13_adv_profile stream_pub --topic /ch13_adv/status \
-  --rate 10 --count 20 --reliability reliable --depth 50
+  --rate 10 --count 20 --reliability reliable --depth 50 --warmup-sec 4
 sleep 1; stop_bg "$sub"
 sub=$(run_bg "$RUN/a5_diff_sub.log" env ROS_DOMAIN_ID=62 \
   ros2 run ch13_adv_profile stream_sub --topic /ch13_adv/status \
@@ -214,19 +214,19 @@ sub=$(run_bg "$RUN/a5_diff_sub.log" env ROS_DOMAIN_ID=62 \
 sleep 5
 run_for 10 "$RUN/a5_diff_pub.log" env ROS_DOMAIN_ID=61 \
   ros2 run ch13_adv_profile stream_pub --topic /ch13_adv/status \
-  --rate 10 --count 20 --reliability reliable --depth 50
+  --rate 10 --count 20 --reliability reliable --depth 50 --warmup-sec 4
 sleep 1; stop_bg "$sub"
 sub=$(run_bg "$RUN/a5_ns_ok_sub.log" ros2 run ch13_adv_profile stream_sub \
   --topic /robot1/status --duration 14 --reliability reliable --depth 50)
 sleep 5
 run_for 10 "$RUN/a5_ns_pub.log" ros2 run ch13_adv_profile stream_pub \
-  --topic /robot1/status --rate 10 --count 20 --reliability reliable --depth 50
+  --topic /robot1/status --rate 10 --count 20 --reliability reliable --depth 50 --warmup-sec 4
 sleep 1; stop_bg "$sub"
 sub=$(run_bg "$RUN/a5_ns_bad_sub.log" ros2 run ch13_adv_profile stream_sub \
   --topic /robot2/status --duration 14 --reliability reliable --depth 50)
 sleep 5
 run_for 10 "$RUN/a5_ns_pub2.log" ros2 run ch13_adv_profile stream_pub \
-  --topic /robot1/status --rate 10 --count 20 --reliability reliable --depth 50
+  --topic /robot1/status --rate 10 --count 20 --reliability reliable --depth 50 --warmup-sec 4
 sleep 1; stop_bg "$sub"
 python3 - "$RUN" >> "$RUN/summary.txt" <<'PYEOF'
 import pathlib, re, sys
