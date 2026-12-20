@@ -92,10 +92,10 @@ for cond in clean loss retry; do
     retry) pargs="--drop-pct 30 --delay-ms 50 --retry-ms 500" ;;
   esac
   sub=$(run_bg "$RUN/a2_${cond}_sub.log" ros2 run ch13_adv_profile stream_sub \
-    --topic /ch13_adv/stream --duration 12 --reliability best_effort --depth 50)
+    --topic /ch13_adv/stream --duration 15 --reliability best_effort --depth 50)
   proxy=$(run_bg "$RUN/a2_${cond}_proxy.log" ros2 run ch13_adv_network loss_proxy \
     --in-topic /ch13_adv/raw --out-topic /ch13_adv/stream $pargs)
-  sleep 3
+  sleep 5
   run_for 10 "$RUN/a2_${cond}_pub.log" ros2 run ch13_adv_profile stream_pub \
     --topic /ch13_adv/raw --rate 20 --count 100 --reliability reliable --depth 50
   sleep 2; stop_bg "$sub"; stop_bg "$proxy"
@@ -171,8 +171,8 @@ if command -v fastdds >/dev/null 2>&1; then
       localhost) denv="ROS_DISCOVERY_SERVER=127.0.0.1:11811" ;;
     esac
     sub=$(run_bg "$RUN/a4_server_${mode}_sub.log" env $denv \
-      ros2 run ch13_adv_discovery node_sub --topic status --duration 12)
-    sleep 3
+      ros2 run ch13_adv_discovery node_sub --topic status --duration 14)
+    sleep 5
     run_for 10 "$RUN/a4_server_${mode}_pub.log" env $denv \
       ros2 run ch13_adv_discovery node_pub --topic status --count 20 --rate 10
     sleep 1; stop_bg "$sub"
@@ -202,29 +202,29 @@ fi
 # LAB-A5 도메인·네임스페이스 분리
 sub=$(run_bg "$RUN/a5_same_sub.log" env ROS_DOMAIN_ID=61 \
   ros2 run ch13_adv_profile stream_sub --topic /ch13_adv/status \
-  --duration 12 --reliability reliable --depth 50)
-sleep 3
+  --duration 14 --reliability reliable --depth 50)
+sleep 5
 run_for 10 "$RUN/a5_same_pub.log" env ROS_DOMAIN_ID=61 \
   ros2 run ch13_adv_profile stream_pub --topic /ch13_adv/status \
   --rate 10 --count 20 --reliability reliable --depth 50
 sleep 1; stop_bg "$sub"
 sub=$(run_bg "$RUN/a5_diff_sub.log" env ROS_DOMAIN_ID=62 \
   ros2 run ch13_adv_profile stream_sub --topic /ch13_adv/status \
-  --duration 12 --reliability reliable --depth 50)
-sleep 3
+  --duration 14 --reliability reliable --depth 50)
+sleep 5
 run_for 10 "$RUN/a5_diff_pub.log" env ROS_DOMAIN_ID=61 \
   ros2 run ch13_adv_profile stream_pub --topic /ch13_adv/status \
   --rate 10 --count 20 --reliability reliable --depth 50
 sleep 1; stop_bg "$sub"
 sub=$(run_bg "$RUN/a5_ns_ok_sub.log" ros2 run ch13_adv_profile stream_sub \
-  --topic /robot1/status --duration 12 --reliability reliable --depth 50)
-sleep 3
+  --topic /robot1/status --duration 14 --reliability reliable --depth 50)
+sleep 5
 run_for 10 "$RUN/a5_ns_pub.log" ros2 run ch13_adv_profile stream_pub \
   --topic /robot1/status --rate 10 --count 20 --reliability reliable --depth 50
 sleep 1; stop_bg "$sub"
 sub=$(run_bg "$RUN/a5_ns_bad_sub.log" ros2 run ch13_adv_profile stream_sub \
-  --topic /robot2/status --duration 12 --reliability reliable --depth 50)
-sleep 3
+  --topic /robot2/status --duration 14 --reliability reliable --depth 50)
+sleep 5
 run_for 10 "$RUN/a5_ns_pub2.log" ros2 run ch13_adv_profile stream_pub \
   --topic /robot1/status --rate 10 --count 20 --reliability reliable --depth 50
 sleep 1; stop_bg "$sub"
@@ -303,8 +303,8 @@ ros2 bag info "$RUN/bag_state_override" > "$RUN/a7_info_override.txt" 2>&1 || tr
 sub=$(run_bg "$RUN/a7_play_sub.log" ros2 run ch13_adv_profile stream_sub \
   --topic /ch13_adv/state --duration 12 --reliability reliable --depth 10)
 sleep 3
-run_for 10 "$RUN/a7_play.log" ros2 bag play "$RUN/bag_state_override"
-sleep 1; stop_bg "$sub"
+play=$(run_bg "$RUN/a7_play.log" ros2 bag play --loop "$RUN/bag_state_override")
+sleep 6; stop_bg "$play"; stop_bg "$sub"
 pub=$(run_bg "$RUN/a7_be_pub.log" ros2 run ch13_adv_profile stream_pub \
   --topic /ch13_adv/stream --rate 20 --count 400 --reliability best_effort \
   --depth 10 --hold-sec 5)
