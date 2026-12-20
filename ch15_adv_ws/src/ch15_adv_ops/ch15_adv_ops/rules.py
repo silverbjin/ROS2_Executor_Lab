@@ -22,7 +22,8 @@ def build_metrics(select_sec, all_sec):
 DIAGNOSIS_RULES = [
     ("PARAM_REJECTED", ["PARAM_SET", "accepted=false"]),
     ("TRANSITION_FAILURE", ["TRANSITION_FAILURE", "rolled_back"]),
-    ("PROCESS_EXIT", ["PROCESS_EXIT", "WATCHDOG_ALARM"]),
+    ("PROCESS_EXIT", ["WATCHDOG_ALARM"]),
+        ("PROCESS_EXIT", ["PROCESS_EXIT"]),
     ("NODE_MISSING", ["SMOKE", "verdict=FAIL"]),
 ]
 
