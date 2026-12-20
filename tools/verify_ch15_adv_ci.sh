@@ -128,13 +128,13 @@ run_for 6 "$RUN/a5_yaml.log" ros2 run ch15_adv_launch worker_node --ros-args \
 check "LAB-A5 yaml layering override wins" "$RUN/a5_yaml.log" "READY node=/worker gain=3.0"
 run_for 6 "$RUN/a5_cli.log" ros2 run ch15_adv_launch worker_node --ros-args \
   --params-file "$LAUNCH_CFG/params_base.yaml" \
-  --params-file "$LAUNCH_CFG/params_override.yaml" -p gain:=4.0
-check "LAB-A5 cli override wins" "$RUN/a5_cli.log" "READY node=/worker gain=4"
+  --params-file "$LAUNCH_CFG/params_override.yaml" -p gain:=4.5
+check "LAB-A5 cli override wins" "$RUN/a5_cli.log" "READY node=/worker gain=4.5"
 wk=$(run_bg "$RUN/a5_worker.log" ros2 run ch15_adv_launch worker_node --ros-args \
   --params-file "$LAUNCH_CFG/params_base.yaml" \
   --params-file "$LAUNCH_CFG/params_override.yaml")
 sleep 4
-run_for 15 "$RUN/a5_param_bad.log" ros2 param set /worker gain 99.0
+run_for 15 "$RUN/a5_param_bad.log" ros2 param set /worker gain 99.5
 run_for 15 "$RUN/a5_param_good.log" ros2 param set /worker gain 3.5
 run_for 15 "$RUN/a5_param_get.log" ros2 param get /worker gain
 sleep 1; stop_bg "$wk"
@@ -172,12 +172,10 @@ python3 - "$RUN" <<'PYEOF'
 import pathlib, sys
 run = pathlib.Path(sys.argv[1])
 text = (run / "summary.txt").read_text()
-for name in ("executables.txt", "a1_bringup.log", "a1_fail_manager.log",
-             "a2_minimal_smoke.log", "a2_full_smoke.log",
-             "a3_small_check.log", "a3_large_check.log",
-             "a4_watchdog.log", "a5_yaml.log", "a5_param_bad.log",
-             "a5_param_get.log", "a6_build.log", "a7_deps.log",
-             "a7_smoke_fail.log", "a8_diag_transition.log"):
+for name in ("a5_cli.log", "a5_param_bad.log", "a5_worker.log",
+             "a5_param_get.log", "a4_watchdog.log", "a6_build.log",
+             "a7_deps.log", "a3_large_check.log", "a3_small_check.log",
+             "a1_fail_manager.log"):
     p = run / name
     if p.exists():
         text += f"\n--- {name} ---\n" + p.read_text(errors="replace")[:1200]
