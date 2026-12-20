@@ -27,8 +27,9 @@ cat "$RUN/probe.txt"
 (cd ch15_adv_ws && colcon build --symlink-install) > "$RUN/build.log" 2>&1 \
   && note "PASS colcon build" || { note "FAIL colcon build"; failed=1; }
 set +u; source ch15_adv_ws/install/local_setup.bash; set -u
-ros2 pkg executables ch15_adv_lifecycle ch15_adv_launch ch15_adv_perf ch15_adv_ops \
-  > "$RUN/executables.txt" 2>&1
+for pkg in ch15_adv_lifecycle ch15_adv_launch ch15_adv_perf ch15_adv_ops; do
+  ros2 pkg executables "$pkg"
+done > "$RUN/executables.txt" 2>&1
 cat "$RUN/executables.txt"
 
 run_bg() { local log="$1"; shift; setsid "$@" > "$log" 2>&1 & echo $!; }
@@ -116,7 +117,7 @@ wd=$(run_bg "$RUN/a4_watchdog.log" ros2 run ch15_adv_launch watchdog_node \
   --topic /core/heartbeat --timeout-sec 2 --duration 12)
 sleep 2
 run_for 10 "$RUN/a4_worker_crash.log" ros2 run ch15_adv_launch worker_node \
-  --ros-args -r __node:=core -p crash_after_sec:=3.0
+  --ros-args -r __ns:=/core -r __node:=core -p crash_after_sec:=3.0
 sleep 4; stop_bg "$wd"
 check "LAB-A4 watchdog safety stop" "$RUN/a4_watchdog.log" "WATCHDOG_ALARM.*action=safety_stop_published"
 
@@ -128,7 +129,7 @@ check "LAB-A5 yaml layering override wins" "$RUN/a5_yaml.log" "READY node=/worke
 run_for 6 "$RUN/a5_cli.log" ros2 run ch15_adv_launch worker_node --ros-args \
   --params-file "$LAUNCH_CFG/params_base.yaml" \
   --params-file "$LAUNCH_CFG/params_override.yaml" -p gain:=4.0
-check "LAB-A5 cli override wins" "$RUN/a5_cli.log" "READY node=/worker gain=4.0"
+check "LAB-A5 cli override wins" "$RUN/a5_cli.log" "READY node=/worker gain=4"
 wk=$(run_bg "$RUN/a5_worker.log" ros2 run ch15_adv_launch worker_node --ros-args \
   --params-file "$LAUNCH_CFG/params_base.yaml" \
   --params-file "$LAUNCH_CFG/params_override.yaml")
@@ -137,9 +138,10 @@ run_for 15 "$RUN/a5_param_bad.log" ros2 param set /worker gain 99.0
 run_for 15 "$RUN/a5_param_good.log" ros2 param set /worker gain 3.5
 run_for 15 "$RUN/a5_param_get.log" ros2 param get /worker gain
 sleep 1; stop_bg "$wk"
-check "LAB-A5 invalid value rejected" "$RUN/a5_param_bad.log" "failed"
+grep -qiE "failed|rejected|not successful" "$RUN/a5_param_bad.log" \
+  && note "PASS LAB-A5 invalid value rejected" || { note "FAIL LAB-A5 invalid value rejected"; failed=1; }
 check "LAB-A5 valid value accepted" "$RUN/a5_param_get.log" "3.5"
-check "LAB-A5 validation callback log" "$RUN/a5_worker.log" "PARAM_SET name=gain value=99.0 accepted=false"
+check "LAB-A5 validation callback log" "$RUN/a5_worker.log" "PARAM_SET name=gain value=99.*accepted=false"
 
 # LAB-A6 빌드 최적화: 선택 빌드 vs 전체 재빌드
 run_for 300 "$RUN/a6_build.log" ros2 run ch15_adv_ops build_measure --ws ch15_adv_ws

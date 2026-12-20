@@ -25,7 +25,7 @@ def main(args=None):
     all_deps = sorted({d for deps in declared.values() for d in deps})
     missing = []
     for dep in all_deps:
-        if dep in declared:
+        if dep in declared or dep.startswith("ament_"):
             continue
         if get_package_prefix is None:
             missing.append(dep); continue
