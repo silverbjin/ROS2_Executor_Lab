@@ -3,6 +3,7 @@ import argparse
 import time
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import String
@@ -25,7 +26,7 @@ def main():
     try:
         while rclpy.ok() and time.time() < end:
             rclpy.spin_once(node, timeout_sec=0.05)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     print(f"RESULT namespace={args.namespace or '/'} topic={args.topic} "
           f"received={len(received)}", flush=True)

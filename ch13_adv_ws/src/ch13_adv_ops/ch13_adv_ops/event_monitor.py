@@ -3,6 +3,7 @@ import argparse
 import time
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.event_handler import SubscriptionEventCallbacks
 from rclpy.node import Node
 from std_msgs.msg import String
@@ -64,7 +65,7 @@ def main():
     try:
         while rclpy.ok() and time.time() < end:
             rclpy.spin_once(node, timeout_sec=0.05)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     kinds = ",".join(sorted(set(node.alarms))) or "none"
     print(f"RESULT topic={args.topic} received={node.received} "

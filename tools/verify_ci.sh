@@ -15,10 +15,12 @@ fi
 # 축소하고 검수를 계속한다(설계 §6.1).
 optional=()
 ls /opt/ros/jazzy/lib/librmw_cyclonedds_cpp.so >/dev/null 2>&1 || optional+=(ros-jazzy-rmw-cyclonedds-cpp)
-command -v fastdds >/dev/null 2>&1 || optional+=(ros-jazzy-fastdds)
+[ -x /opt/ros/jazzy/bin/fastdds ] || optional+=(ros-jazzy-fastdds)
 if [ "${#optional[@]}" -gt 0 ]; then
   apt-get update -qq || true
-  apt-get install -y --no-install-recommends "${optional[@]}" \
-    || echo "::warning::optional RMW/discovery install failed: ${optional[*]} (HOLD candidate)"
+  for pkg in "${optional[@]}"; do
+    apt-get install -y --no-install-recommends "$pkg" \
+      || echo "::warning::optional install failed: $pkg (HOLD candidate)"
+  done
 fi
 exec bash tools/verify_ch13_adv_ci.sh

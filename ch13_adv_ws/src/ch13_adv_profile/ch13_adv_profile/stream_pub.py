@@ -3,6 +3,7 @@ import argparse
 import time
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.duration import Duration
 from rclpy.node import Node
 from rclpy.qos import (DurabilityPolicy, HistoryPolicy, LivelinessPolicy,
@@ -16,16 +17,18 @@ DUR = {"volatile": DurabilityPolicy.VOLATILE,
 
 
 def make_qos(args):
-    qos = QoSProfile(reliability=REL[args.reliability],
-                     durability=DUR[args.durability],
-                     history=HistoryPolicy.KEEP_LAST, depth=args.depth)
+    kwargs = {}
     if args.deadline_ms:
-        qos.deadline = Duration(nanoseconds=args.deadline_ms * 1_000_000)
+        kwargs["deadline"] = Duration(
+            nanoseconds=args.deadline_ms * 1_000_000)
     if args.liveliness_lease_ms:
-        qos.liveliness = LivelinessPolicy.AUTOMATIC
-        qos.liveliness_lease_duration = Duration(
+        kwargs["liveliness"] = LivelinessPolicy.AUTOMATIC
+        kwargs["liveliness_lease_duration"] = Duration(
             nanoseconds=args.liveliness_lease_ms * 1_000_000)
-    return qos
+    return QoSProfile(reliability=REL[args.reliability],
+                      durability=DUR[args.durability],
+                      history=HistoryPolicy.KEEP_LAST, depth=args.depth,
+                      **kwargs)
 
 
 def add_qos_args(parser):
@@ -79,7 +82,7 @@ def main():
             rclpy.spin_once(node, timeout_sec=0.05)
             if node.done_at and time.time() - node.done_at >= args.hold_sec:
                 break
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         node.destroy_node()

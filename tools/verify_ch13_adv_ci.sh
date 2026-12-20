@@ -23,6 +23,7 @@ note "ROS_DISTRO=$ROS_DISTRO DOMAIN=$ROS_DOMAIN_ID SHA=${GITHUB_SHA:-local}"
 {
   echo "fastdds_bin=$(command -v fastdds || echo none)"
   ls /opt/ros/jazzy/lib/librmw_*.so 2>/dev/null || echo "no librmw_*.so"
+  apt-cache policy ros-jazzy-rmw-cyclonedds-cpp ros-jazzy-fastdds 2>/dev/null | grep -E "^(ros|  Candidate)" || true
   dpkg -l 2>/dev/null | grep -iE 'cyclone|fastdds|fastrtps|rmw|rosbag2' || true
 } > "$RUN/probe.txt" 2>&1
 cat "$RUN/probe.txt"
@@ -244,12 +245,12 @@ run_for 15 "$RUN/a6_deadline_mon.log" ros2 run ch13_adv_ops event_monitor \
 stop_bg "$pub"
 check "LAB-A6 deadline alarm" "$RUN/a6_deadline_mon.log" "ALARM event=deadline_missed"
 pub=$(run_bg "$RUN/a6_lost_pub.log" ros2 run ch13_adv_profile stream_pub \
-  --topic /ch13_adv/fast --rate 100 --count 400 --size 2000 \
+  --topic /ch13_adv/fast --rate 200 --count 1000 --size 4000 \
   --reliability best_effort --depth 50 --hold-sec 3)
 sleep 1
 run_for 15 "$RUN/a6_lost_mon.log" ros2 run ch13_adv_ops event_monitor \
   --topic /ch13_adv/fast --duration 6 --reliability best_effort \
-  --depth 1 --process-ms 30
+  --depth 1 --process-ms 50
 stop_bg "$pub"
 if grep -q "ALARM event=message_lost" "$RUN/a6_lost_mon.log"; then
   note "PASS LAB-A6 message_lost alarm"
