@@ -21,7 +21,7 @@ def build_metrics(select_sec, all_sec):
 # 진단 순서 고정: 파라미터 -> 전이 -> 프로세스 -> 노드 부재 -> 정상
 DIAGNOSIS_RULES = [
     ("PARAM_REJECTED", ["PARAM_SET", "accepted=false"]),
-    ("TRANSITION_FAILURE", ["TRANSITION_FAILURE", "rolled_back"]),
+    ("TRANSITION_FAILURE", ["rolled_back"]),
     ("PROCESS_EXIT", ["WATCHDOG_ALARM"]),
         ("PROCESS_EXIT", ["PROCESS_EXIT"]),
     ("NODE_MISSING", ["SMOKE", "verdict=FAIL"]),
