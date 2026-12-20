@@ -165,7 +165,7 @@ check "LAB-A6 sim time lookup" "$RUN/a6_probe_sim.log" "RESULT target=map source
 play=$(run_bg "$RUN/a6_play_wall.log" ros2 bag play "$RUN/adv_bag" --clock)
 sleep 1
 run_for 10 "$RUN/a6_probe_wall.log" ros2 run ch14_adv_ops tf_probe \
-  --target map --source lidar_link --stamp-mode now
+  --target map --source lidar_link --stamp-mode now --timeout 3
 stop_bg "$play"
 check "LAB-A6 wall time mismatch reproduced" "$RUN/a6_probe_wall.log" "LOOKUP_FAILED"
 

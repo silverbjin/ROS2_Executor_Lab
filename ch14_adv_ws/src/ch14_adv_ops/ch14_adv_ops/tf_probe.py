@@ -111,10 +111,22 @@ def main():
             stamp = node.get_clock().now()
             if args.stamp_mode == "past":
                 stamp = stamp - Duration(seconds=args.past_sec)
-            try:
-                transform = node.lookup(args.target, args.source, stamp,
-                                        wait_s=1.0)
-            except TransformException as exc:
+            # lookup 대기 중에는 콜백이 돌지 않아 버퍼가 갱신되지 않는다.
+            # spin과 짧은 조회를 번갈아 하며 해당 시점 데이터가 도착하길
+            # 기다린다 (bag 재생에서 /clock이 TF보다 앞서는 경우).
+            transform = None
+            last_error = None
+            deadline = time.monotonic() + args.timeout
+            while time.monotonic() < deadline:
+                try:
+                    transform = node.lookup(args.target, args.source, stamp,
+                                            wait_s=0.2)
+                    break
+                except TransformException as exc:
+                    last_error = exc
+                    node.spin_for(0.1)
+            if transform is None:
+                exc = last_error
                 print(f"LOOKUP_FAILED target={args.target} "
                       f"source={args.source} stamp_mode={args.stamp_mode} "
                       f"error={type(exc).__name__}: {exc}", flush=True)
