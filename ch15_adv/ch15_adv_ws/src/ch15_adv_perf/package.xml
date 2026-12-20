@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+    <package format="3">
+      <name>ch15_adv_perf</name>
+      <version>1.0.0</version>
+      <description>Composition vs separate-process latency measurement.</description>
+      <maintainer email="lab@example.org">CH15 Lab</maintainer>
+      <license>Apache-2.0</license>
+      <buildtool_depend>ament_cmake</buildtool_depend>
+      <depend>rclcpp</depend>
+      <depend>rclcpp_components</depend>
+      <depend>std_msgs</depend>
+      <exec_depend>launch</exec_depend>
+      <exec_depend>launch_ros</exec_depend>
+      <export><build_type>ament_cmake</build_type></export>
+    </package>
