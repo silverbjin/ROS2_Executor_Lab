@@ -280,8 +280,14 @@ lost_probe() { # lost_probe <조건명> <pub인자...> -- <sub인자...>
   pub=$(run_bg "$RUN/a6_lost_${name}_pub.log" python3 \
     tools/message_lost_probe.py pub --topic "$topic" \
     --warmup-sec 2 --hold-sec 2 "${pub_args[@]}")
-  wait "$sub" 2>/dev/null || true
+  # setsid 자식은 wait 대상이 아니므로 RESULT 출력을 폴링한다
+  local i
+  for i in $(seq 1 40); do
+    grep -q "^RESULT" "$sublog" 2>/dev/null && break
+    sleep 0.5
+  done
   stop_bg "$pub"
+  stop_bg "$sub"
   local result
   result=$(grep -h "^RESULT" "$sublog" 2>/dev/null | tail -1)
   if grep -q "ALARM event=message_lost" "$sublog"; then
