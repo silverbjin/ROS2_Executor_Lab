@@ -12,6 +12,8 @@ check() { if grep -q "$3" "$2" 2>/dev/null; then note "PASS $1"; else note "FAIL
 count_in() { grep -c "$2" "$1" 2>/dev/null || true; }
 
 note "start verify_ch16_cpp"
+trap 'note "ERR line=$LINENO cmd=$BASH_COMMAND"' ERR
+command -v ros2 colcon launch_test || true
 set +u; source /opt/ros/jazzy/setup.bash; set -u
 export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-46}"
@@ -64,11 +66,9 @@ check "D-02 marker topic scale" "$RUN/marker_echo.log" "x: 0.5"
 timeout -k 2 -s INT 5 ros2 run ch16_basic_cpp fault_node "${NS[@]}" \
   > "$RUN/fault_handled.log" 2>&1 || true
 check "D-04 fault handled" "$RUN/fault_handled.log" "FAULT_HANDLED stop=0.0"
-set +e
+code=0
 timeout -k 2 -s INT 5 ros2 run ch16_basic_cpp fault_node "${NS[@]}" \
-  -p handle_exception:=false > "$RUN/fault_unhandled.log" 2>&1
-code=$?
-set -e 2>/dev/null || true
+  -p handle_exception:=false > "$RUN/fault_unhandled.log" 2>&1 || code=$?
 check "D-04 fault unhandled" "$RUN/fault_unhandled.log" "FAULT_UNHANDLED"
 note "D-04 unhandled exit=$code"
 
