@@ -332,11 +332,34 @@ if ls /opt/ros/jazzy/lib/librmw_cyclonedds_cpp.so >/dev/null 2>&1; then
 else
   note "EVIDENCE LAB-A6 message_lost cond=c6_cyclone skipped_no_rmw"
 fi
+# C7~C10: 공유메모리 우회를 막고 UDP 실제 손실(seq gap at DDS layer)을
+# 노린다. 실행 #60에서 캐시 교체로 인한 결손은 이벤트를 발화하지 않았다.
+export FASTDDS_BUILTIN_TRANSPORTS=UDPv4
+# C7 UDP Best-Effort 대형 메시지, 구독 처리는 빠르게(캐시 병목 제거)
+lost_probe c7_udp_be_large \
+  --reliability best_effort --depth 10 --rate 300 --count 900 \
+  --size 100000 -- \
+  --reliability best_effort --depth 100 --process-ms 0
+# C8 UDP Best-Effort burst
+lost_probe c8_udp_be_burst \
+  --reliability best_effort --depth 10 --rate 0 --count 3000 \
+  --size 50000 -- \
+  --reliability best_effort --depth 100 --process-ms 0
+# C10 UDP Reliable writer depth1 덮어쓰기, 구독 처리는 빠르게
+lost_probe c10_udp_writer_overwrite \
+  --reliability reliable --depth 1 --rate 0 --count 3000 --size 50000 -- \
+  --reliability reliable --depth 100 --process-ms 0
+unset FASTDDS_BUILTIN_TRANSPORTS
+# C9 KEEP_ALL 구독 캐시 오버플로: Reliable 고속 + 느린 처리
+lost_probe c9_keep_all_overflow \
+  --reliability reliable --depth 100 --rate 500 --count 3000 \
+  --size 20000 -- \
+  --reliability reliable --depth 10 --keep-all --process-ms 100
 cat "$RUN"/a6_lost_*_sub.log > "$RUN/a6_lost_mon.log" 2>/dev/null || true
 if grep -q "PASS LAB-A6 message_lost alarm" "$RUN/summary.txt"; then
   note "PASS LAB-A6 message_lost reproduced"
 else
-  note "HOLD LAB-A6 message_lost alarm not reproduced (6 conds, see EVIDENCE)"
+  note "HOLD LAB-A6 message_lost alarm not reproduced (10 conds, see EVIDENCE)"
 fi
 pub=$(run_bg "$RUN/a6_live_pub.log" ros2 run ch13_adv_profile stream_pub \
   --topic /ch13_adv/alive --rate 10 --count 80 --reliability reliable \
