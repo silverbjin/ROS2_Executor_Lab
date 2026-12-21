@@ -32,8 +32,14 @@ def main():
         pass
     finally:
         print(f"DONE noisy_node count={node.count}", flush=True)
-        node.destroy_node()
-        rclpy.shutdown()
+        try:
+            node.destroy_node()
+        except Exception:
+            pass
+        try:
+            rclpy.shutdown()
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":

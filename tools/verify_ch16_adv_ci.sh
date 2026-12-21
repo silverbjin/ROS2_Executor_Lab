@@ -172,6 +172,6 @@ leftovers=$(pgrep -fc 'ch16_adv_(observe|record|fault)' || true)
 note "EVIDENCE leftover processes=$leftovers"
 
 note "RESULT failed=$failed hold=$hold"
-echo "::notice::CH16-ADV evidence A7: $(tail -n 8 "$RUN/launch_test_1.log" 2>/dev/null | tr '\n' ' ' | cut -c1-800)"
+echo "::notice::CH16-ADV evidence A7: $(grep -E 'DONE|Error|Traceback|exited with code|OK|FAILED' "$RUN/launch_test_1.log" | tail -n 8 2>/dev/null | tr '\n' ' ' | cut -c1-800)"
 echo "::notice::CH16-ADV CI summary: $(grep -c '^PASS' "$RUN/summary.txt") PASS, $(grep -c '^FAIL' "$RUN/summary.txt" || true) FAIL, $(grep -c '^HOLD' "$RUN/summary.txt" || true) HOLD | $(grep -E '^(PASS|FAIL|HOLD|RESULT)' "$RUN/summary.txt" | tr '\n' ';')"
 exit "$failed"

@@ -61,8 +61,14 @@ def main():
         pass
     finally:
         print("DONE fault_injector", flush=True)
-        node.destroy_node()
-        rclpy.shutdown()
+        try:
+            node.destroy_node()
+        except Exception:
+            pass
+        try:
+            rclpy.shutdown()
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":
