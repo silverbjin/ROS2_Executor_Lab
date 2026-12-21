@@ -160,7 +160,92 @@ check "LAB-A7 smoke detects missing node" "$RUN/a7_smoke_fail.log" "SMOKE verdic
 run_for 20 "$RUN/a7_deps.log" ros2 run ch15_adv_ops deps_check --ws ch15_adv_ws
 cat "$RUN/a7_deps.log"
 check "LAB-A7 dependency check" "$RUN/a7_deps.log" "verdict=PASS"
-note "HOLD LAB-A7 docker image build and deb packaging (ci container constraint, dependency check only)"
+# LAB-A7 패키징 실검증: deb 생성·설치·실행, Docker 이미지 빌드·실행 시도
+# (기존 HOLD 해소 시도. 실패하면 근거 로그를 남기고 HOLD/FAIL로 기록한다)
+PKG_LOG="$RUN/a7_packaging.log"; : > "$PKG_LOG"
+{
+  echo "== environment probe =="
+  id; head -2 /etc/os-release
+  echo "docker_cli=$(command -v docker || echo none) podman=$(command -v podman || echo none)"
+  ls -l /var/run/docker.sock 2>&1 || true
+  grep -E '^Cap(Eff|Bnd)' /proc/self/status || true
+} >> "$PKG_LOG" 2>&1
+apt-get update -qq >> "$PKG_LOG" 2>&1 || true
+apt-get install -y --no-install-recommends python3-bloom fakeroot debhelper \
+  dh-python python3-setuptools >> "$PKG_LOG" 2>&1 || true
+
+# --- deb: bloom으로 ros-jazzy-ch15-adv-ops 생성 후 설치·실행 ---
+deb_ok=0; DEB=""
+rm -rf "$RUN/debbuild"; mkdir -p "$RUN/debbuild"
+cp -r ch15_adv_ws/src/ch15_adv_ops "$RUN/debbuild/"
+find "$RUN/debbuild" -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true
+if ( cd "$RUN/debbuild/ch15_adv_ops" \
+     && bloom-generate rosdebian --os-name ubuntu --os-version noble \
+          --ros-distro jazzy \
+     && fakeroot debian/rules binary ) >> "$PKG_LOG" 2>&1; then
+  DEB=$(ls "$RUN"/debbuild/*.deb 2>/dev/null | head -1)
+fi
+echo "deb_file=${DEB:-none}" >> "$PKG_LOG"
+if [ -n "$DEB" ]; then
+  dpkg-deb -I "$DEB" >> "$PKG_LOG" 2>&1 || true
+  if dpkg -i "$DEB" >> "$PKG_LOG" 2>&1 \
+     && [ -x /opt/ros/jazzy/lib/ch15_adv_ops/deps_check ]; then
+    run_for 30 "$RUN/a7_deb_run.log" \
+      /opt/ros/jazzy/lib/ch15_adv_ops/deps_check --ws ch15_adv_ws
+    cat "$RUN/a7_deb_run.log" >> "$PKG_LOG"
+    if grep -q "verdict=PASS" "$RUN/a7_deb_run.log"; then deb_ok=1; fi
+  fi
+fi
+if [ "$deb_ok" = 1 ]; then
+  note "PASS LAB-A7 deb package build+install+run ($(basename "$DEB"))"
+else
+  note "FAIL LAB-A7 deb package build+install+run (see a7_packaging.log)"
+  failed=1
+fi
+
+# --- Docker: 데몬이 있으면 docker, 없으면 podman(vfs)으로 이미지 빌드·실행 ---
+docker_ok=0; docker_how=none
+if [ -n "$DEB" ]; then
+  rm -rf "$RUN/dockerctx"; mkdir -p "$RUN/dockerctx/src"
+  cp "$DEB" "$RUN/dockerctx/ros-jazzy-ch15-adv-ops.deb"
+  cp -r ch15_adv_ws/src/ch15_adv_ops "$RUN/dockerctx/src/"
+  find "$RUN/dockerctx" -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true
+  cat > "$RUN/dockerctx/Dockerfile" <<'EOF'
+FROM docker.io/library/ros:jazzy-ros-base
+COPY ros-jazzy-ch15-adv-ops.deb /tmp/
+COPY src /ws/src
+RUN dpkg -i /tmp/ros-jazzy-ch15-adv-ops.deb
+CMD ["bash", "-lc", "source /opt/ros/jazzy/setup.bash && /opt/ros/jazzy/lib/ch15_adv_ops/deps_check --ws /ws"]
+EOF
+  if command -v docker >/dev/null 2>&1 && docker info >> "$PKG_LOG" 2>&1; then
+    docker_how=docker
+    if timeout 900 docker build -t ch15-adv-ops:test "$RUN/dockerctx" >> "$PKG_LOG" 2>&1 \
+       && timeout 180 docker run --rm ch15-adv-ops:test > "$RUN/a7_docker_run.log" 2>&1 \
+       && grep -q "verdict=PASS" "$RUN/a7_docker_run.log"; then
+      docker_ok=1
+    fi
+  else
+    echo "docker daemon unavailable; trying podman vfs" >> "$PKG_LOG"
+    apt-get install -y --no-install-recommends podman >> "$PKG_LOG" 2>&1 || true
+    if command -v podman >/dev/null 2>&1; then
+      docker_how=podman-vfs
+      if timeout 900 podman --storage-driver=vfs build \
+           -t ch15-adv-ops:test "$RUN/dockerctx" >> "$PKG_LOG" 2>&1 \
+         && timeout 180 podman --storage-driver=vfs run --rm \
+              ch15-adv-ops:test > "$RUN/a7_docker_run.log" 2>&1 \
+         && grep -q "verdict=PASS" "$RUN/a7_docker_run.log"; then
+        docker_ok=1
+      fi
+    fi
+  fi
+  cat "$RUN/a7_docker_run.log" >> "$PKG_LOG" 2>/dev/null || true
+fi
+if [ "$docker_ok" = 1 ]; then
+  note "PASS LAB-A7 docker image build+run (via $docker_how)"
+else
+  note "HOLD LAB-A7 docker image build+run (via $docker_how failed; see a7_packaging.log)"
+fi
+tail -n 60 "$PKG_LOG"
 
 # LAB-A8 기동 장애 진단: 실제 로그 3종 + 정상
 run_for 10 "$RUN/a8_diag_transition.log" ros2 run ch15_adv_ops diagnose --log "$RUN/a1_fail_manager.log"
@@ -179,11 +264,13 @@ run = pathlib.Path(sys.argv[1])
 text = (run / "summary.txt").read_text()
 for name in ("a5_cli.log", "a5_param_bad.log", "a5_worker.log",
              "a5_param_get.log", "a4_watchdog.log", "a6_build.log",
-             "a7_deps.log", "a3_large_check.log", "a3_small_check.log",
+             "a7_deps.log", "a7_packaging.log", "a7_deb_run.log",
+             "a7_docker_run.log", "a3_large_check.log", "a3_small_check.log",
              "a1_fail_manager.log"):
     p = run / name
     if p.exists():
-        text += f"\n--- {name} ---\n" + p.read_text(errors="replace")[:1200]
+        body = p.read_text(errors="replace")
+        text += f"\n--- {name} ---\n" + (body[-3000:] if "packaging" in name else body[:1200])
 enc = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 print(f"::notice title=CH15 ADV summary::{enc}")
 PYEOF
