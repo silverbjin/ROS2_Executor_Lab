@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>ch16_adv_test</name>
+  <version>0.1.0</version>
+  <description>CH16 advanced gtest and launch_testing</description>
+  <maintainer email="instructor@example.com">CH16 Instructor</maintainer>
+  <license>Educational</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <exec_depend>ch16_adv_observe</exec_depend>
+  <exec_depend>ch16_adv_record</exec_depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>
