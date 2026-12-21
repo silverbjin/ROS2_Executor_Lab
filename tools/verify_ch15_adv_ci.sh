@@ -102,6 +102,62 @@ for size_label in small large; do
   fi
 done
 
+# LAB-A3R 합성 성능 반복 측정: 절대 수치 분포와 비율 안정성 정량화
+# (HOLD 처리: 동일 측정을 크기별 10회 반복, 모드 교대 실행으로 시간 드리프트 완화)
+note "EVIDENCE LAB-A3R env nproc=$(nproc) cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //')"
+A3R_REPS=10
+for size_label in small large; do
+  if [ "$size_label" = small ]; then size=200; count=200; rate=200.0;
+  else size=2000000; count=50; rate=20.0; fi
+  : > "$RUN/a3r_${size_label}_results.txt"
+  for rep in $(seq 1 $A3R_REPS); do
+    for mode in separate composed; do
+      lp=$(run_bg "$RUN/a3r_${size_label}_${mode}_${rep}.log" ros2 launch ch15_adv_perf \
+        "perf_${mode}.launch.py" "size_bytes:=$size" "count:=$count" "rate_hz:=$rate")
+      if wait_grep "$RUN/a3r_${size_label}_${mode}_${rep}.log" "RESULT perf" 40; then
+        echo "$rep $mode $(grep -o 'RESULT perf.*' "$RUN/a3r_${size_label}_${mode}_${rep}.log" | head -1)" \
+          >> "$RUN/a3r_${size_label}_results.txt"
+      else
+        echo "$rep $mode MISSING" >> "$RUN/a3r_${size_label}_results.txt"
+        note "FAIL LAB-A3R $size_label $mode rep=$rep no RESULT"; failed=1
+      fi
+      stop_bg "$lp"; sleep 1
+    done
+  done
+  python3 - "$size_label" "$RUN/a3r_${size_label}_results.txt" >> "$RUN/summary.txt" <<'PYEOF'
+import pathlib, re, statistics, sys
+label, path = sys.argv[1], pathlib.Path(sys.argv[2])
+data = {"separate": {}, "composed": {}}
+for line in path.read_text().splitlines():
+    m = re.match(r"(\d+) (separate|composed) RESULT perf received=(\d+) "
+                 r"mean_latency_ms=([0-9.]+) p95_latency_ms=([0-9.]+) "
+                 r"max_latency_ms=([0-9.]+) throughput_msg_sec=([0-9.]+)", line)
+    if m:
+        data[m.group(2)][int(m.group(1))] = {
+            "received": int(m.group(3)), "mean": float(m.group(4)),
+            "p95": float(m.group(5)), "max": float(m.group(6)),
+            "tput": float(m.group(7))}
+def stats(vals):
+    mu = statistics.mean(vals)
+    sd = statistics.stdev(vals) if len(vals) > 1 else 0.0
+    return (f"n={len(vals)} mean={mu:.4f} sd={sd:.4f} cv={sd/mu:.3f} "
+            f"median={statistics.median(vals):.4f} min={min(vals):.4f} max={max(vals):.4f}")
+for mode in ("separate", "composed"):
+    rows = [data[mode][r] for r in sorted(data[mode])]
+    print(f"EVIDENCE LAB-A3R {label} {mode} mean_ms {stats([r['mean'] for r in rows])}")
+    print(f"EVIDENCE LAB-A3R {label} {mode} p95_ms {stats([r['p95'] for r in rows])}")
+    print(f"EVIDENCE LAB-A3R {label} {mode} received min={min(r['received'] for r in rows)} "
+          f"max={max(r['received'] for r in rows)}")
+reps = sorted(set(data["separate"]) & set(data["composed"]))
+ratios = [data["composed"][r]["mean"] / data["separate"][r]["mean"] for r in reps]
+print(f"EVIDENCE LAB-A3R {label} ratio {stats(ratios)} "
+      f"frac_lt_0.8={sum(r < 0.8 for r in ratios)}/{len(ratios)} "
+      f"frac_lt_1.0={sum(r < 1.0 for r in ratios)}/{len(ratios)}")
+print(f"EVIDENCE LAB-A3R {label} ratios " + " ".join(f"{r:.3f}" for r in ratios))
+PYEOF
+done
+grep "EVIDENCE LAB-A3R" "$RUN/summary.txt" || true
+
 # LAB-A4 프로세스 감독: respawn 복구 + watchdog 안전 정지
 lp=$(run_bg "$RUN/a4_supervised.log" ros2 launch ch15_adv_launch supervised.launch.py)
 sleep 10; stop_bg "$lp"
@@ -276,7 +332,8 @@ run = pathlib.Path(sys.argv[1])
 text = (run / "summary.txt").read_text()
 for name in ("a7_docker_build.log", "a7_docker_run.log", "a7_deb_run.log",
              "a7_deps.log", "a6_build.log", "a3_large_check.log",
-             "a3_small_check.log", "a1_fail_manager.log"):
+             "a3_small_check.log", "a3r_small_results.txt",
+             "a3r_large_results.txt", "a1_fail_manager.log"):
     p = run / name
     if p.exists():
         body = p.read_text(errors="replace")
