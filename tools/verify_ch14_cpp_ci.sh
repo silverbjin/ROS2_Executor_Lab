@@ -247,8 +247,14 @@ python3 - "$RUN" <<'PYEOF'
 import pathlib, sys
 run = pathlib.Path(sys.argv[1])
 text = (run / "summary.txt").read_text()
+for name in ("check.log", "build.log"):
+    p = run / name
+    if p.exists():
+        text += f"\n--- {name} tail ---\n" + p.read_text(errors="replace")[-3000:]
 for p in sorted(run.glob("*.log")):
-    text += f"\n--- {p.name} ---\n" + p.read_text(errors="replace")[:800]
+    if p.name in ("check.log", "build.log"):
+        continue
+    text += f"\n--- {p.name} ---\n" + p.read_text(errors="replace")[:500]
 enc = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 print(f"::notice title=CH14 CPP summary::{enc}")
 PYEOF

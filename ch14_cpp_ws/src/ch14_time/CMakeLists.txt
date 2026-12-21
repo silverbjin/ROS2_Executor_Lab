@@ -10,8 +10,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # find_package는 Python의 import 가능 여부 확인 + 경로 등록에 해당한다.
 find_package(ament_cmake REQUIRED)
-find_package(rclcpp REQUIRED)\nfind_package(tf2_ros REQUIRED)\n
-set(dependencies rclcpp tf2_ros)
+find_package(rclcpp REQUIRED)\nfind_package(geometry_msgs REQUIRED)\nfind_package(tf2_ros REQUIRED)\n
+set(dependencies rclcpp geometry_msgs tf2_ros)
 
 # 헤더(include/) 경로 등록. Python 패키지 디렉터리 구조가 하던 일이다.
 include_directories(include)

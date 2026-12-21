@@ -10,8 +10,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # find_package는 Python의 import 가능 여부 확인 + 경로 등록에 해당한다.
 find_package(ament_cmake REQUIRED)
-find_package(rclcpp REQUIRED)\nfind_package(sensor_msgs REQUIRED)\nfind_package(ament_index_cpp REQUIRED)\n
-set(dependencies rclcpp sensor_msgs ament_index_cpp)
+find_package(rclcpp REQUIRED)\nfind_package(geometry_msgs REQUIRED)\nfind_package(sensor_msgs REQUIRED)\nfind_package(ament_index_cpp REQUIRED)\n
+set(dependencies rclcpp geometry_msgs sensor_msgs ament_index_cpp)
 
 # 헤더(include/) 경로 등록. Python 패키지 디렉터리 구조가 하던 일이다.
 include_directories(include)
