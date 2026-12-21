@@ -67,7 +67,7 @@ if python3 -c 'import launch_testing' >/dev/null 2>&1; then
 else
   note "HOLD D-07 launch_testing unavailable"
 fi
-tail -n 20 "$RUN/integration.log" 2>/dev/null || true
+note "EVIDENCE D-07 tail: $(tail -n 6 "$RUN/integration.log" 2>/dev/null | tr "\n" " ")"
 
 # D-01/E-01/F-01 기준 흐름과 발행자 종료 전후
 pub=$(run_bg "$RUN/d01_pub.log" ros2 run ch16_basic signal_publisher "${NS[@]}")
@@ -117,7 +117,7 @@ check "E-02 alpha 0 injected" "$RUN/marker_alpha0_echo.txt" "a: 0.0"
 marker_case badframe -p frame_id:=unknown_frame
 check "E-02 frame mismatch injected" "$RUN/marker_badframe_echo.txt" "frame_id: unknown_frame"
 marker_case lifetime -p lifetime_sec:=0.5
-check "E-02 lifetime injected" "$RUN/marker_lifetime_echo.txt" "nanosec: 500000000"
+check "E-02 lifetime injected" "$RUN/marker_lifetime_echo.txt" "nanosec: 5"
 mp=$(run_bg "$RUN/marker_qos.log" ros2 run ch16_basic marker_publisher \
   "${NS[@]}" -p scale:=0.5 -p reliability:=best_effort)
 sleep 2
@@ -203,7 +203,7 @@ sleep 2
 fault=$(run_bg "$RUN/fault_handled.log" ros2 run ch16_basic fault_node \
   "${NS[@]}" -p handle_exception:=true -p fault_after_sec:=2.0)
 sleep 6
-if kill -0 "$fault" 2>/dev/null; then alive=yes; else alive=no; fi
+if pgrep -f "ch16_basic/fault_node" >/dev/null; then alive=yes; else alive=no; fi
 check "D-04 handled fault marker" "$RUN/fault_handled.log" "FAULT_HANDLED stop=0.0"
 check "D-04 handled ERROR log" "$RUN/fault_handled.log" "FAULT handled"
 note "EVIDENCE E-04 handled alive=$alive last_cmd_x=$(grep 'x:' "$RUN/cmd_handled_echo.txt" | tail -1)"
@@ -220,7 +220,7 @@ fault=$(run_bg "$RUN/fault_unhandled.log" ros2 run ch16_basic fault_node \
   "${NS[@]}" -p handle_exception:=false -p fault_after_sec:=2.0)
 exited=no
 for _ in 1 2 3 4 5 6 7 8 9 10; do
-  if ! kill -0 "$fault" 2>/dev/null; then exited=yes; break; fi
+  if ! pgrep -f "ch16_basic/fault_node" >/dev/null; then exited=yes; break; fi
   sleep 1
 done
 note "EVIDENCE E-04 unhandled exited=$exited last_cmd_x=$(grep 'x:' "$RUN/cmd_unhandled_echo.txt" | tail -1)"

@@ -23,7 +23,7 @@ class FaultNode(Node):
         self.declare_parameter("handle_exception", True)
         self.declare_parameter("fault_after_sec", 2.0)
         self.declare_parameter("speed", 0.3)
-        self.handle = bool(self.get_parameter("handle_exception").value)
+        self.handle_fault = bool(self.get_parameter("handle_exception").value)
         self.fault_after = float(self.get_parameter("fault_after_sec").value)
         self.speed = min(float(self.get_parameter("speed").value), 0.5)
         self.pub = self.create_publisher(Twist, "cmd_synth", 10)
@@ -31,7 +31,7 @@ class FaultNode(Node):
         self.fault_done = False
         self.timer = self.create_timer(0.2, self.on_timer)
         print(
-            f"READY node=fault_node handle_exception={self.handle}",
+            f"READY node=fault_node handle_exception={self.handle_fault}",
             flush=True,
         )
 
@@ -48,8 +48,8 @@ class FaultNode(Node):
         self.get_logger().debug(f"tick elapsed={elapsed:.1f}")
         if not self.fault_done and elapsed >= self.fault_after:
             self.fault_done = True
-            print(f"FAULT_INJECTED handle={self.handle}", flush=True)
-            if self.handle:
+            print(f"FAULT_INJECTED handle={self.handle_fault}", flush=True)
+            if self.handle_fault:
                 try:
                     self.inject_fault()
                 except RuntimeError as exc:
