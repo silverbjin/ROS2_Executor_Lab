@@ -185,6 +185,11 @@ deb_ok=0; DEB=""
 rm -rf "$RUN/debbuild"; mkdir -p "$RUN/debbuild"
 cp -r ch15_adv_ws/src/ch15_adv_ops "$RUN/debbuild/"
 find "$RUN/debbuild" -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || true
+# ament_python은 rosdep 키가 아니므로 패키징 사본에서만 buildtool 선언을 제거한다
+# (bloom ament_python 템플릿이 dh-python 등을 자체 추가한다)
+sed -i '/<buildtool_depend>ament_python<\/buildtool_depend>/d' \
+  "$RUN/debbuild/ch15_adv_ops/package.xml"
+{ rosdep resolve rclpy; rosdep resolve std_msgs; } >> "$PKG_LOG" 2>&1 || true
 if ( cd "$RUN/debbuild/ch15_adv_ops" \
      && bloom-generate rosdebian --os-name ubuntu --os-version noble \
           --ros-distro jazzy \
