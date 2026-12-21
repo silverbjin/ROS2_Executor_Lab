@@ -274,11 +274,9 @@ python3 - "$RUN" <<'PYEOF'
 import pathlib, sys
 run = pathlib.Path(sys.argv[1])
 text = (run / "summary.txt").read_text()
-for name in ("a5_cli.log", "a5_param_bad.log", "a5_worker.log",
-             "a5_param_get.log", "a4_watchdog.log", "a6_build.log",
-             "a7_deps.log", "a7_deb_build.log", "a7_deb_run.log",
-             "a7_docker_build.log", "a7_docker_run.log", "a3_large_check.log", "a3_small_check.log",
-             "a1_fail_manager.log"):
+for name in ("a7_docker_build.log", "a7_docker_run.log", "a7_deb_run.log",
+             "a7_deps.log", "a6_build.log", "a3_large_check.log",
+             "a3_small_check.log", "a1_fail_manager.log"):
     p = run / name
     if p.exists():
         body = p.read_text(errors="replace")
