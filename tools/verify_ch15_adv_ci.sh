@@ -104,7 +104,7 @@ done
 
 # LAB-A3R 합성 성능 반복 측정: 절대 수치 분포와 비율 안정성 정량화
 # (HOLD 처리: 동일 측정을 크기별 10회 반복, 모드 교대 실행으로 시간 드리프트 완화)
-note "EVIDENCE LAB-A3R env nproc=$(nproc) cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //')"
+note "EVIDENCE LAB-A3R env nproc=$(nproc) cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //') utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 A3R_REPS=10
 for size_label in small large; do
   if [ "$size_label" = small ]; then size=200; count=200; rate=200.0;
