@@ -241,16 +241,16 @@ EOF
     apt-get install -y -qq --no-install-recommends podman >> "$PKG_LOG" 2>&1 || true
     if command -v podman >/dev/null 2>&1; then
       docker_how=podman-vfs
-      if timeout 900 podman --storage-driver=vfs build \
-           -t ch15-adv-ops:test "$RUN/dockerctx" >> "$PKG_LOG" 2>&1 \
-         && timeout 180 podman --storage-driver=vfs run --rm \
+      if timeout 900 podman --storage-driver=vfs build --isolation chroot \
+           -t ch15-adv-ops:test "$RUN/dockerctx" > "$RUN/a7_docker_build.log" 2>&1 \
+         && timeout 180 podman --storage-driver=vfs run --rm --network none \
               ch15-adv-ops:test > "$RUN/a7_docker_run.log" 2>&1 \
          && grep -q "verdict=PASS" "$RUN/a7_docker_run.log"; then
         docker_ok=1
       fi
     fi
   fi
-  cat "$RUN/a7_docker_run.log" >> "$PKG_LOG" 2>/dev/null || true
+  cat "$RUN/a7_docker_build.log" "$RUN/a7_docker_run.log" >> "$PKG_LOG" 2>/dev/null || true
 fi
 if [ "$docker_ok" = 1 ]; then
   note "PASS LAB-A7 docker image build+run (via $docker_how)"
@@ -277,7 +277,7 @@ text = (run / "summary.txt").read_text()
 for name in ("a5_cli.log", "a5_param_bad.log", "a5_worker.log",
              "a5_param_get.log", "a4_watchdog.log", "a6_build.log",
              "a7_deps.log", "a7_deb_build.log", "a7_deb_run.log",
-             "a7_docker_run.log", "a3_large_check.log", "a3_small_check.log",
+             "a7_docker_build.log", "a7_docker_run.log", "a3_large_check.log", "a3_small_check.log",
              "a1_fail_manager.log"):
     p = run / name
     if p.exists():
