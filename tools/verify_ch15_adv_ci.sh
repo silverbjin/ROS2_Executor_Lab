@@ -171,7 +171,7 @@ PKG_LOG="$RUN/a7_packaging.log"; : > "$PKG_LOG"
   grep -E '^Cap(Eff|Bnd)' /proc/self/status || true
 } >> "$PKG_LOG" 2>&1
 apt-get update -qq >> "$PKG_LOG" 2>&1 || true
-apt-get install -y --no-install-recommends python3-bloom fakeroot debhelper \
+apt-get install -y -qq --no-install-recommends python3-bloom fakeroot debhelper \
   dh-python python3-setuptools >> "$PKG_LOG" 2>&1 || true
 
 # --- deb: bloom으로 ros-jazzy-ch15-adv-ops 생성 후 설치·실행 ---
@@ -182,9 +182,10 @@ find "$RUN/debbuild" -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null || 
 if ( cd "$RUN/debbuild/ch15_adv_ops" \
      && bloom-generate rosdebian --os-name ubuntu --os-version noble \
           --ros-distro jazzy \
-     && fakeroot debian/rules binary ) >> "$PKG_LOG" 2>&1; then
+     && fakeroot debian/rules binary ) > "$RUN/a7_deb_build.log" 2>&1; then
   DEB=$(ls "$RUN"/debbuild/*.deb 2>/dev/null | head -1)
 fi
+cat "$RUN/a7_deb_build.log" >> "$PKG_LOG"
 echo "deb_file=${DEB:-none}" >> "$PKG_LOG"
 if [ -n "$DEB" ]; then
   dpkg-deb -I "$DEB" >> "$PKG_LOG" 2>&1 || true
@@ -226,7 +227,7 @@ EOF
     fi
   else
     echo "docker daemon unavailable; trying podman vfs" >> "$PKG_LOG"
-    apt-get install -y --no-install-recommends podman >> "$PKG_LOG" 2>&1 || true
+    apt-get install -y -qq --no-install-recommends podman >> "$PKG_LOG" 2>&1 || true
     if command -v podman >/dev/null 2>&1; then
       docker_how=podman-vfs
       if timeout 900 podman --storage-driver=vfs build \
@@ -264,13 +265,13 @@ run = pathlib.Path(sys.argv[1])
 text = (run / "summary.txt").read_text()
 for name in ("a5_cli.log", "a5_param_bad.log", "a5_worker.log",
              "a5_param_get.log", "a4_watchdog.log", "a6_build.log",
-             "a7_deps.log", "a7_packaging.log", "a7_deb_run.log",
+             "a7_deps.log", "a7_deb_build.log", "a7_deb_run.log",
              "a7_docker_run.log", "a3_large_check.log", "a3_small_check.log",
              "a1_fail_manager.log"):
     p = run / name
     if p.exists():
         body = p.read_text(errors="replace")
-        text += f"\n--- {name} ---\n" + (body[-3000:] if "packaging" in name else body[:1200])
+        text += f"\n--- {name} ---\n" + (body[-3500:] if "deb_build" in name or "docker" in name else body[:1200])
 enc = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 print(f"::notice title=CH15 ADV summary::{enc}")
 PYEOF
