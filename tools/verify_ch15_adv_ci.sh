@@ -171,8 +171,14 @@ PKG_LOG="$RUN/a7_packaging.log"; : > "$PKG_LOG"
   grep -E '^Cap(Eff|Bnd)' /proc/self/status || true
 } >> "$PKG_LOG" 2>&1
 apt-get update -qq >> "$PKG_LOG" 2>&1 || true
-apt-get install -y -qq --no-install-recommends python3-bloom fakeroot debhelper \
+apt-get install -y -qq --no-install-recommends python3-bloom python3-rosdep fakeroot debhelper \
   dh-python python3-setuptools >> "$PKG_LOG" 2>&1 || true
+
+# rosdep 초기화 (bloom 키 해석에 필요)
+if [ ! -e /etc/ros/rosdep/sources.list.d/20-default.list ]; then
+  rosdep init >> "$PKG_LOG" 2>&1 || true
+fi
+rosdep update >> "$PKG_LOG" 2>&1 || true
 
 # --- deb: bloom으로 ros-jazzy-ch15-adv-ops 생성 후 설치·실행 ---
 deb_ok=0; DEB=""
