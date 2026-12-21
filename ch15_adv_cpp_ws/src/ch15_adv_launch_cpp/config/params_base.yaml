@@ -1,0 +1,7 @@
+/**:
+  ros__parameters:
+    gain: 1.5
+    period_sec: 0.5
+/worker:
+  ros__parameters:
+    gain: 2.0
