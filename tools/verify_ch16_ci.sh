@@ -73,12 +73,16 @@ note "EVIDENCE D-07 tail: $(tail -n 6 "$RUN/integration.log" 2>/dev/null | tr "\
 pub=$(run_bg "$RUN/d01_pub.log" ros2 run ch16_basic signal_publisher "${NS[@]}")
 lis=$(run_bg "$RUN/d01_listener.log" ros2 run ch16_basic listener "${NS[@]}")
 sleep 4
-ros2 daemon stop >/dev/null 2>&1 || true; sleep 1
-run_for 10 "$RUN/d01_topic_list.txt" ros2 topic list
-grep -q "/ch16/signal" "$RUN/d01_topic_list.txt" || { ros2 daemon stop >/dev/null 2>&1 || true; sleep 2; run_for 10 "$RUN/d01_topic_list.txt" ros2 topic list; }
+ros2 topic list --help > "$RUN/topic_list_help.txt" 2>&1 || true
+for attempt in 1 2 3; do
+  ros2 daemon stop >/dev/null 2>&1 || true; sleep 2
+  run_for 10 "$RUN/d01_topic_list.txt" ros2 topic list --no-daemon
+  grep -q "/ch16/signal" "$RUN/d01_topic_list.txt" && break
+done
 run_for 10 "$RUN/d01_echo.txt" ros2 topic echo --once /ch16/signal std_msgs/msg/String
 grep -q "data: signal=" "$RUN/d01_echo.txt" || run_for 10 "$RUN/d01_echo.txt" ros2 topic echo --once /ch16/signal std_msgs/msg/String
-run_for 4 "$RUN/d01_hz.txt" ros2 topic hz /ch16/signal
+run_for 6 "$RUN/d01_hz.txt" ros2 topic hz /ch16/signal
+grep -q "average rate" "$RUN/d01_hz.txt" || run_for 6 "$RUN/d01_hz.txt" ros2 topic hz /ch16/signal
 run_for 5 "$RUN/d01_node_info.txt" ros2 node info /ch16/signal_publisher
 check "D-01 topic exists" "$RUN/d01_topic_list.txt" "/ch16/signal"
 check "D-01 echo content" "$RUN/d01_echo.txt" "data: signal="
