@@ -1,5 +1,6 @@
 """로그 정책(LAB-A4): throttle 유무에 따른 정보 로그량 비교 + ERROR 누락 확인."""
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 
 
@@ -27,7 +28,7 @@ def main():
     node = NoisyNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         print(f"DONE noisy_node count={node.count}", flush=True)

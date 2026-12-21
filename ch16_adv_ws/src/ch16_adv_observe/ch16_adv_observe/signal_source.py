@@ -2,6 +2,7 @@
 import time
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from std_msgs.msg import String
 
@@ -34,7 +35,7 @@ def main():
     node = SignalSource()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         print(f"DONE signal_source count={node.count}", flush=True)

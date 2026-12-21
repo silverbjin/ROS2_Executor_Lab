@@ -1,5 +1,6 @@
 """관찰 설계(LAB-A3): MarkerArray 3개 + 진단 상태 토픽을 함께 발행한다."""
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from diagnostic_msgs.msg import DiagnosticArray, DiagnosticStatus
 from rclpy.node import Node
 from visualization_msgs.msg import Marker, MarkerArray
@@ -46,7 +47,7 @@ def main():
     node = MarkerArrayPub()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         print("DONE marker_array_pub", flush=True)

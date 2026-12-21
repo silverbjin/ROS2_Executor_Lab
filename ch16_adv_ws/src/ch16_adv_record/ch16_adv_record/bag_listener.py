@@ -1,5 +1,6 @@
 """bag 재생 수신 카운터(LAB-A2). 수신할 때마다 누적 건수를 출력한다."""
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from std_msgs.msg import String
 
@@ -21,7 +22,7 @@ def main():
     node = BagListener()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         print(f"DONE bag_listener count={node.count}", flush=True)
