@@ -1,5 +1,6 @@
 """D-01/D-03 listener: prints every received synthetic signal."""
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from std_msgs.msg import String
 
@@ -23,7 +24,7 @@ def main():
     try:
         while rclpy.ok():
             rclpy.spin_once(node, timeout_sec=0.1)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         print(f"DONE node=listener received={node.count}", flush=True)

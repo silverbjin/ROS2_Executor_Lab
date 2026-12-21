@@ -1,5 +1,6 @@
 """D-01 baseline signal publisher (synthetic data only)."""
 import rclpy
+from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from std_msgs.msg import String
 
@@ -28,7 +29,7 @@ def main():
     try:
         while rclpy.ok():
             rclpy.spin_once(node, timeout_sec=0.1)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
         print(f"DONE node=signal_publisher published={node.count}", flush=True)

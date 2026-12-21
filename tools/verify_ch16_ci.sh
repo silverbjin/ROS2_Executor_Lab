@@ -75,8 +75,8 @@ lis=$(run_bg "$RUN/d01_listener.log" ros2 run ch16_basic listener "${NS[@]}")
 sleep 4
 run_for 10 "$RUN/d01_topic_list.txt" ros2 topic list
 grep -q "/ch16/signal" "$RUN/d01_topic_list.txt" || run_for 10 "$RUN/d01_topic_list.txt" ros2 topic list
-run_for 10 "$RUN/d01_echo.txt" ros2 topic echo --once /ch16/signal
-grep -q "data: signal=" "$RUN/d01_echo.txt" || run_for 10 "$RUN/d01_echo.txt" ros2 topic echo --once /ch16/signal
+run_for 10 "$RUN/d01_echo.txt" ros2 topic echo --once /ch16/signal std_msgs/msg/String
+grep -q "data: signal=" "$RUN/d01_echo.txt" || run_for 10 "$RUN/d01_echo.txt" ros2 topic echo --once /ch16/signal std_msgs/msg/String
 run_for 4 "$RUN/d01_hz.txt" ros2 topic hz /ch16/signal
 run_for 5 "$RUN/d01_node_info.txt" ros2 node info /ch16/signal_publisher
 check "D-01 topic exists" "$RUN/d01_topic_list.txt" "/ch16/signal"
@@ -103,7 +103,7 @@ marker_case() { # name, extra params...
   mp=$(run_bg "$RUN/marker_${name}.log" ros2 run ch16_basic marker_publisher \
     "${NS[@]}" -p scale:=0.5 -p alpha:=1.0 -p frame_id:=map "$@")
   sleep 2
-  run_for 6 "$RUN/marker_${name}_echo.txt" ros2 topic echo --once /ch16/obstacle_marker
+  run_for 6 "$RUN/marker_${name}_echo.txt" ros2 topic echo --once /ch16/obstacle_marker visualization_msgs/msg/Marker
   stop_bg "$mp"; sleep 1
 }
 marker_case normal
@@ -122,7 +122,7 @@ mp=$(run_bg "$RUN/marker_qos.log" ros2 run ch16_basic marker_publisher \
   "${NS[@]}" -p scale:=0.5 -p reliability:=best_effort)
 sleep 2
 run_for 6 "$RUN/marker_qos_echo.txt" ros2 topic echo --once \
-  --qos-reliability reliable /ch16/obstacle_marker
+  --qos-reliability reliable /ch16/obstacle_marker visualization_msgs/msg/Marker
 stop_bg "$mp"; sleep 1
 if grep -q "frame_id" "$RUN/marker_qos_echo.txt"; then
   note "FAIL E-02 QoS mismatch blocks reception"; failed=1
@@ -198,7 +198,7 @@ sleep 1; stop_bg "$lis"; sleep 1
 note "EVIDENCE E-03 clock play received=$(count_in "$RUN/bag_clock_listener.log" RECEIVED)"
 
 # D-04/E-04/F-04 예외 처리 유무와 안전 정지
-echo_pid=$(run_bg "$RUN/cmd_handled_echo.txt" ros2 topic echo /ch16/cmd_synth)
+echo_pid=$(run_bg "$RUN/cmd_handled_echo.txt" ros2 topic echo /ch16/cmd_synth geometry_msgs/msg/Twist)
 sleep 2
 fault=$(run_bg "$RUN/fault_handled.log" ros2 run ch16_basic fault_node \
   "${NS[@]}" -p handle_exception:=true -p fault_after_sec:=2.0)
@@ -214,7 +214,7 @@ else
 fi
 stop_bg "$fault"; stop_bg "$echo_pid"; sleep 1
 
-echo_pid=$(run_bg "$RUN/cmd_unhandled_echo.txt" ros2 topic echo /ch16/cmd_synth)
+echo_pid=$(run_bg "$RUN/cmd_unhandled_echo.txt" ros2 topic echo /ch16/cmd_synth geometry_msgs/msg/Twist)
 sleep 2
 fault=$(run_bg "$RUN/fault_unhandled.log" ros2 run ch16_basic fault_node \
   "${NS[@]}" -p handle_exception:=false -p fault_after_sec:=2.0)

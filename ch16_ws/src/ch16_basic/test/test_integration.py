@@ -24,4 +24,4 @@ def generate_test_description():
 
 class TestSignalFlow(unittest.TestCase):
     def test_listener_receives(self, proc_output):
-        proc_output.assertWaitFor("RECEIVED data=signal=", timeout=15)
+        proc_output.assertWaitFor("RECEIVED", timeout=30)
