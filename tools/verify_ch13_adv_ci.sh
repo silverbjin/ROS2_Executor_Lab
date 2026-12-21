@@ -260,18 +260,77 @@ run_for 15 "$RUN/a6_deadline_mon.log" ros2 run ch13_adv_ops event_monitor \
   --depth 10 --deadline-ms 300
 stop_bg "$pub"
 check "LAB-A6 deadline alarm" "$RUN/a6_deadline_mon.log" "ALARM event=deadline_missed"
-pub=$(run_bg "$RUN/a6_lost_pub.log" ros2 run ch13_adv_profile stream_pub \
-  --topic /ch13_adv/fast --rate 200 --count 1600 --size 4000 \
-  --reliability reliable --depth 1 --hold-sec 3)
-sleep 3
-run_for 15 "$RUN/a6_lost_mon.log" ros2 run ch13_adv_ops event_monitor \
-  --topic /ch13_adv/fast --duration 6 --reliability reliable \
-  --depth 1 --process-ms 50
-stop_bg "$pub"
-if grep -q "ALARM event=message_lost" "$RUN/a6_lost_mon.log"; then
-  note "PASS LAB-A6 message_lost alarm"
+# LAB-A6 message_lost 후속 재현 시도: 기존 3조건(BE 100Hz, BE 200Hz+
+# 처리 50ms, Reliable depth1 200Hz+처리 50ms)은 실행 #29까지 미재현.
+# writer history 덮어쓰기, 대형 메시지 손실, lifespan 만료, Cyclone DDS
+# 조건을 순차 시도하고, 실제 손실(seq gap)과 이벤트 발화를 분리 기록한다.
+lost_probe() { # lost_probe <조건명> <pub인자...> -- <sub인자...>
+  local name="$1"; shift
+  local pub_args=() sub_args=() seen_sep=0 a
+  for a in "$@"; do
+    if [ "$a" = "--" ]; then seen_sep=1; continue; fi
+    if [ "$seen_sep" = 0 ]; then pub_args+=("$a"); else sub_args+=("$a"); fi
+  done
+  local topic="/ch13_adv/lost_$name"
+  local sublog="$RUN/a6_lost_${name}_sub.log"
+  local sub pub
+  sub=$(run_bg "$sublog" python3 tools/message_lost_probe.py sub \
+    --topic "$topic" --duration 12 "${sub_args[@]}")
+  sleep 2
+  pub=$(run_bg "$RUN/a6_lost_${name}_pub.log" python3 \
+    tools/message_lost_probe.py pub --topic "$topic" \
+    --warmup-sec 2 --hold-sec 2 "${pub_args[@]}")
+  wait "$sub" 2>/dev/null || true
+  stop_bg "$pub"
+  local result
+  result=$(grep -h "^RESULT" "$sublog" 2>/dev/null | tail -1)
+  if grep -q "ALARM event=message_lost" "$sublog"; then
+    note "PASS LAB-A6 message_lost alarm cond=$name $result"
+  else
+    note "EVIDENCE LAB-A6 message_lost cond=$name not_fired $result"
+  fi
+}
+# C1 writer depth1 덮어쓰기: Reliable burst, 느린 구독 처리
+lost_probe c1_writer_overwrite \
+  --reliability reliable --depth 1 --rate 0 --count 3000 --size 20000 -- \
+  --reliability reliable --depth 10 --process-ms 20
+# C2 대형 메시지 Best-Effort 손실: 분할·소켓 버퍼 초과
+lost_probe c2_be_large \
+  --reliability best_effort --depth 10 --rate 200 --count 600 \
+  --size 200000 -- \
+  --reliability best_effort --depth 1 --process-ms 50
+# C3 Best-Effort burst + depth1 양쪽
+lost_probe c3_be_burst \
+  --reliability best_effort --depth 1 --rate 0 --count 8000 --size 4000 -- \
+  --reliability best_effort --depth 1 --process-ms 10
+# C4 lifespan 만료: 짧은 수명 + 느린 처리
+lost_probe c4_lifespan \
+  --reliability reliable --depth 10 --rate 100 --count 500 --size 4000 \
+  --lifespan-ms 50 -- \
+  --reliability reliable --depth 10 --process-ms 200 --lifespan-ms 50
+# C5 Reliable 발행 + Best-Effort 구독, writer depth1 burst
+lost_probe c5_rel_pub_be_sub \
+  --reliability reliable --depth 1 --rate 0 --count 3000 --size 20000 -- \
+  --reliability best_effort --depth 1 --process-ms 20
+# C6 Cyclone DDS: writer depth1 덮어쓰기 (RMW 교체)
+if ls /opt/ros/jazzy/lib/librmw_cyclonedds_cpp.so >/dev/null 2>&1; then
+  export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+  lost_probe c6_cyclone_overwrite \
+    --reliability reliable --depth 1 --rate 0 --count 3000 --size 20000 -- \
+    --reliability reliable --depth 1 --process-ms 50
+  lost_probe c6_cyclone_be_large \
+    --reliability best_effort --depth 10 --rate 200 --count 600 \
+    --size 200000 -- \
+    --reliability best_effort --depth 1 --process-ms 50
+  unset RMW_IMPLEMENTATION
 else
-  note "HOLD LAB-A6 message_lost alarm not reproduced"
+  note "EVIDENCE LAB-A6 message_lost cond=c6_cyclone skipped_no_rmw"
+fi
+cat "$RUN"/a6_lost_*_sub.log > "$RUN/a6_lost_mon.log" 2>/dev/null || true
+if grep -q "PASS LAB-A6 message_lost alarm" "$RUN/summary.txt"; then
+  note "PASS LAB-A6 message_lost reproduced"
+else
+  note "HOLD LAB-A6 message_lost alarm not reproduced (6 conds, see EVIDENCE)"
 fi
 pub=$(run_bg "$RUN/a6_live_pub.log" ros2 run ch13_adv_profile stream_pub \
   --topic /ch13_adv/alive --rate 10 --count 80 --reliability reliable \
