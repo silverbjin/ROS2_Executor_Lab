@@ -1,0 +1,12 @@
+# rosbag2 기록 QoS 오버라이드 (LAB-A7)
+# 사용: ros2 bag record --qos-profile-overrides-path bag_qos_override.yaml <topic>
+/ch13_adv/state:
+  reliability: reliable
+  durability: transient_local
+  history: keep_last
+  depth: 1
+/ch13_adv/stream:
+  reliability: best_effort
+  durability: volatile
+  history: keep_last
+  depth: 10

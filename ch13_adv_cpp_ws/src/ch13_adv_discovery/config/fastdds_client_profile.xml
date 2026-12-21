@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Discovery Server 전용 클라이언트 프로파일 (LAB-A4).
+     멀티캐스트 메타트래픽을 비우고 서버(127.0.0.1:11811) 경유로만 발견한다.
+     적용: FASTDDS_DEFAULT_PROFILES_FILE + ROS_DISCOVERY_SERVER=127.0.0.1:11811
+     서버 GUID prefix는 fastdds discovery -i 0 기본값이다. -->
+<profiles xmlns="http://www.eprosima.com/XMLSchemas/fastRTPS_Profiles">
+  <participant profile_name="ch13_adv_client" is_default_profile="true">
+    <rtps>
+      <builtin>
+        <discovery_config>
+          <discoveryProtocol>CLIENT</discoveryProtocol>
+          <discoveryServersList>
+            <RemoteServer prefix="44.53.00.5f.45.50.52.4f.53.49.4d.41">
+              <metatrafficUnicastLocatorList>
+                <locator>
+                  <udpv4>
+                    <address>127.0.0.1</address>
+                    <port>11811</port>
+                  </udpv4>
+                </locator>
+              </metatrafficUnicastLocatorList>
+            </RemoteServer>
+          </discoveryServersList>
+        </discovery_config>
+        <metatrafficMulticastLocatorList/>
+      </builtin>
+    </rtps>
+  </participant>
+</profiles>
