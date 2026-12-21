@@ -54,7 +54,12 @@ stop_bg "$lp"; sleep 2
 # ---- 본편: multi 네임스페이스 분리 ----
 lp=$(run_bg "$RUN/main_multi.log" ros2 launch ch15_basic_cpp multi.launch.py)
 sleep 8
-run_for 15 "$RUN/main_topics.log" ros2 topic list --no-daemon
+for attempt in 1 2 3 4 5; do
+  run_for 15 "$RUN/main_topics.log" ros2 topic list --no-daemon
+  grep -q "/robot1/chatter" "$RUN/main_topics.log" && \
+    grep -q "/robot2/chatter" "$RUN/main_topics.log" && break
+  sleep 2
+done
 check "main multi robot1 topic" "$RUN/main_topics.log" "/robot1/chatter"
 check "main multi robot2 topic" "$RUN/main_topics.log" "/robot2/chatter"
 stop_bg "$lp"; sleep 2
