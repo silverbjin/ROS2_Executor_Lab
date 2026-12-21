@@ -305,3 +305,15 @@ ros2 doctor
   수정·재실행이 예정돼 있으며, Docker/deb 생성은 HOLD입니다.
   실제 Nav2 스택 구동, 실물 로봇 부팅·현장 배포, 학생 PC 재현은
   NOT_RUN입니다.
+
+## 후속 갱신 (2026-12-21, HOLD 축소)
+
+- deb 생성·설치·실행은 Lab CI 실행 #56
+  (https://github.com/silverbjin/ROS2_Executor_Lab/actions/runs/50778263917,
+  전 LAB 항목 PASS + deb PASS)에서 검증돼 HOLD가 해소됐다.
+- 남은 HOLD는 Docker 이미지 빌드·실행뿐이다. CI 컨테이너에
+  Docker 데몬과 네임스페이스 권한이 없어 호스트(학생 PC·현장
+  장비) 검증이 필요하다. Dockerfile 구성요소(베이스 이미지
+  `ros:jazzy-ros-base`, deb 설치 경로)는 검증된 상태다.
+- 위 본문의 "Docker/deb HOLD" 서술은 이 갱신으로 대체된다.
+  과거 실행 기록은 이력으로 보존한다.
