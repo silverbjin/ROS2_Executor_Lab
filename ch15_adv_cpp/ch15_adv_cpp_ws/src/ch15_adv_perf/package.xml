@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!-- package.xml: Python판 setup.py의 install_requires·entry_points에 대응하는
+     패키지 메타데이터다. C++판은 ament_cmake 빌드 시스템을 쓴다. -->
+<package format="3">
+  <name>ch15_adv_perf</name>
+  <version>1.0.0</version>
+  <description>CH15 advanced composition performance components (already C++, annotated)</description>
+  <maintainer email="instructor@example.com">CH15 Instructor</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>rclcpp_components</depend>
+  <depend>std_msgs</depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
