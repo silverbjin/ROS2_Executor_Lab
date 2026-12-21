@@ -4,6 +4,7 @@
 `python3 -m pytest`로 돌리면 proc_output 픽스처가 주입되지 않아
 테스트가 발견·실행되지 않는다(본편 D-07 타임아웃의 원인 후보).
 """
+import time
 import unittest
 
 import launch
@@ -26,7 +27,11 @@ def generate_test_description():
 
 class TestSignalFlow(unittest.TestCase):
     def test_listener_receives(self, proc_output):
-        proc_output.assertWaitFor("RECEIVED", timeout=20, process="bag_listener")
+        # assertWaitFor가 CI에서 출력을 놓치는 사례가 있어(수신 197건에도
+        # 타임아웃) 대기 후 누적 출력 검사로 판정한다.
+        time.sleep(5)
+        launch_testing.asserts.assertInStdout(
+            proc_output, "RECEIVED count=", process="bag_listener")
 
 
 @launch_testing.post_shutdown_test()
