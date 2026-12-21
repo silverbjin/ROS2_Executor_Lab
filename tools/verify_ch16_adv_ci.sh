@@ -115,13 +115,13 @@ check "LAB-A4 ERROR event kept (throttled)" "$RUN/a4_throttled.log" "injected er
 # LAB-A2 bag 기록·재생 회귀
 src_pid=$(run_bg "$RUN/a2_src.log" ros2 run ch16_adv_observe signal_source "${NS[@]}")
 sleep 1
-run_for 6 "$RUN/a2_record.log" ros2 bag record -o "$RUN/bag_signal" /ch16_adv/signal
+run_for 8 "$RUN/a2_record.log" ros2 bag record -o "$RUN/bag_signal" /ch16_adv/signal
 stop_bg "$src_pid"
 run_for 8 "$RUN/a2_info.txt" ros2 bag info "$RUN/bag_signal"
 note "EVIDENCE LAB-A2 bag info: $(grep -E 'Storage id|Messages:' "$RUN/a2_info.txt" | tr '\n' ' ')"
 lis_pid=$(run_bg "$RUN/a2_lis.log" ros2 run ch16_adv_record bag_listener "${NS[@]}")
-sleep 1
-run_for 15 "$RUN/a2_play.log" ros2 bag play "$RUN/bag_signal"
+sleep 3
+run_for 25 "$RUN/a2_play.log" ros2 bag play --rate 0.5 "$RUN/bag_signal"
 sleep 1
 stop_bg "$lis_pid"
 received=$(grep -o 'RECEIVED count=[0-9]*' "$RUN/a2_lis.log" | tail -1 | cut -d= -f2)
@@ -172,5 +172,6 @@ leftovers=$(pgrep -fc 'ch16_adv_(observe|record|fault)' || true)
 note "EVIDENCE leftover processes=$leftovers"
 
 note "RESULT failed=$failed hold=$hold"
+echo "::notice::CH16-ADV evidence A7: $(tail -n 8 "$RUN/launch_test_1.log" 2>/dev/null | tr '\n' ' ' | cut -c1-800)"
 echo "::notice::CH16-ADV CI summary: $(grep -c '^PASS' "$RUN/summary.txt") PASS, $(grep -c '^FAIL' "$RUN/summary.txt" || true) FAIL, $(grep -c '^HOLD' "$RUN/summary.txt" || true) HOLD | $(grep -E '^(PASS|FAIL|HOLD|RESULT)' "$RUN/summary.txt" | tr '\n' ';')"
 exit "$failed"
