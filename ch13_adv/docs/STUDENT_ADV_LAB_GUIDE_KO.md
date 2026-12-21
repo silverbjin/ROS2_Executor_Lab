@@ -287,3 +287,20 @@ ros2 run ch13_adv_ops review_check --variant fixed
 - 본 가이드의 판정식은 Lab CI 검수(실행 #29, PASS 22개+HOLD 1
   message_lost)에서 실측으로 확인된 형태입니다. 실제 무선망·VPN·
   방화벽 환경, 실물 센서, 학생 PC 재현은 NOT_RUN입니다.
+
+## HOLD 확정·해소 후속 갱신 (2026-12-21)
+
+Bae 승인으로 아래 기본값을 확정했다. 위 본문의 과거 HOLD·결정 대기
+기록은 이력으로 보존하며, 현재 상태는 이 절이 대체한다.
+
+- 심화 통과 기준(CH13~CH16 공통): 총점 70점 이상 통과, 회귀 검증
+  항목이 배점의 절반 미만이면 총점과 무관하게 재수행(CH16 안전 정지
+  미설계 포함), 본편 무가산, 재수행은 미충족 항목만, 통과/재수행
+  2단계로 기록한다.
+- 원문·그림 재배포 권리: 자체 도식 대체·원문 비공개를 확정 운영
+  방침으로 유지한다. 권리 확인 전까지 공개 범위를 확대하지 않는다.
+- message_lost 이벤트 재현 HOLD는 해소됐다. 공유메모리 전송을 끈
+  UDP 조건(FASTDDS_BUILTIN_TRANSPORTS=UDPv4)에서 실제 패킷 손실 시
+  이벤트가 발화함을 Lab CI 실행 #61에서 확인했고, 알람 4종
+  (incompatible·deadline·liveliness·message_lost) 모두 PASS다.
+  Cyclone DDS는 실제 손실에도 이벤트가 없어 미지원으로 본다.
