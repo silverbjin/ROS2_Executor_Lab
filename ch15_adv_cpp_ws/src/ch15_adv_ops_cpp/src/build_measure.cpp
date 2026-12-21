@@ -10,6 +10,7 @@
 #include <filesystem>  // [문법] std::filesystem: Python pathlib에 대응(C++17)
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "ch15_adv_ops_cpp/rules.hpp"
 

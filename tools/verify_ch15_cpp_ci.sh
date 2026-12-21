@@ -54,7 +54,7 @@ stop_bg "$lp"; sleep 2
 # ---- 본편: multi 네임스페이스 분리 ----
 lp=$(run_bg "$RUN/main_multi.log" ros2 launch ch15_basic_cpp multi.launch.py)
 sleep 5
-run_for 15 "$RUN/main_topics.log" ros2 topic list
+run_for 15 "$RUN/main_topics.log" ros2 topic list --no-daemon
 check "main multi robot1 topic" "$RUN/main_topics.log" "/robot1/chatter"
 check "main multi robot2 topic" "$RUN/main_topics.log" "/robot2/chatter"
 stop_bg "$lp"; sleep 2
@@ -220,12 +220,15 @@ python3 - "$RUN" <<'PYEOF'
 import pathlib, sys
 run = pathlib.Path(sys.argv[1])
 text = (run / "summary.txt").read_text()
-for name in ("a6_build.log", "a7_deps.log", "a3_large_check.log",
+for name in ("check_adv.log", "build_adv.log", "a1_shutdown.log",
+             "a2_minimal_smoke.log", "a3_large_separate.log",
+             "main_topics.log", "a6_build.log", "a7_deps.log", "a3_large_check.log",
              "a3_small_check.log", "a1_fail_manager.log",
              "main_lifecycle.log", "executables.txt"):
     p = run / name
     if p.exists():
-        text += f"\n--- {name} ---\n" + p.read_text(errors="replace")[:1200]
+        body = p.read_text(errors="replace")
+        text += f"\n--- {name} ---\n" + body[-2500:]
 enc = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 print(f"::notice title=CH15 CPP summary::{enc}")
 PYEOF
