@@ -8,6 +8,8 @@ left (REQ-13/14). With false the exception propagates so students can
 observe the actual executor behaviour (E-04/F-04).
 TODO-2 (student): reimplement the handled path in student_exercise.py.
 """
+import os
+import sys
 import time
 
 import rclpy
@@ -46,6 +48,7 @@ class FaultNode(Node):
         self.get_logger().debug(f"tick elapsed={elapsed:.1f}")
         if not self.fault_done and elapsed >= self.fault_after:
             self.fault_done = True
+            print(f"FAULT_INJECTED handle={self.handle}", flush=True)
             if self.handle:
                 try:
                     self.inject_fault()
@@ -71,6 +74,10 @@ def main():
             rclpy.spin_once(node, timeout_sec=0.1)
     except KeyboardInterrupt:
         pass
+    except RuntimeError as exc:
+        print(f"FAULT_UNHANDLED error={exc}", flush=True)
+        sys.stdout.flush()
+        os._exit(1)
     finally:
         print("DONE node=fault_node", flush=True)
         node.destroy_node()
