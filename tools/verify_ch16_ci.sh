@@ -73,8 +73,9 @@ note "EVIDENCE D-07 tail: $(tail -n 6 "$RUN/integration.log" 2>/dev/null | tr "\
 pub=$(run_bg "$RUN/d01_pub.log" ros2 run ch16_basic signal_publisher "${NS[@]}")
 lis=$(run_bg "$RUN/d01_listener.log" ros2 run ch16_basic listener "${NS[@]}")
 sleep 4
+ros2 daemon stop >/dev/null 2>&1 || true; sleep 1
 run_for 10 "$RUN/d01_topic_list.txt" ros2 topic list
-grep -q "/ch16/signal" "$RUN/d01_topic_list.txt" || run_for 10 "$RUN/d01_topic_list.txt" ros2 topic list
+grep -q "/ch16/signal" "$RUN/d01_topic_list.txt" || { ros2 daemon stop >/dev/null 2>&1 || true; sleep 2; run_for 10 "$RUN/d01_topic_list.txt" ros2 topic list; }
 run_for 10 "$RUN/d01_echo.txt" ros2 topic echo --once /ch16/signal std_msgs/msg/String
 grep -q "data: signal=" "$RUN/d01_echo.txt" || run_for 10 "$RUN/d01_echo.txt" ros2 topic echo --once /ch16/signal std_msgs/msg/String
 run_for 4 "$RUN/d01_hz.txt" ros2 topic hz /ch16/signal
