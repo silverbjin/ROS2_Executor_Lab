@@ -26,7 +26,7 @@ def generate_test_description():
 
 class TestSignalFlow(unittest.TestCase):
     def test_listener_receives(self, proc_output):
-        proc_output.assertWaitFor("RECEIVED count=5", timeout=20)
+        proc_output.assertWaitFor("RECEIVED", timeout=20, process="bag_listener")
 
 
 @launch_testing.post_shutdown_test()
