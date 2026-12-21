@@ -447,14 +447,15 @@ python3 - "$RUN" <<'PYEOF'
 import pathlib, sys
 run = pathlib.Path(sys.argv[1])
 text = (run / "summary.txt").read_text()
-for name in ("probe.txt", "a1_sub.log", "a2_loss_sub.log", "a2_retry_sub.log",
+for name in ("check.log", "build.log", "probe.txt", "a1_sub.log", "a2_loss_sub.log", "a2_retry_sub.log",
              "a3_rmw_cyclone.log", "a4_server_profile_sub.log", "a4_server.log",
              "a5_same_sub.log", "a5_ns_ok_sub.log", "a6_incompat_mon.log", "a6_deadline_mon.log", "a6_lost_mon.log",
              "a6_live_mon.log", "a7_info_default.txt", "a7_info_override.txt",
              "a7_info_wrong.txt", "a7_info_right.txt", "a7_play_sub.log"):
     p = run / name
     if p.exists():
-        text += f"\n--- {name} ---\n" + p.read_text(errors="replace")[:1200]
+        body = p.read_text(errors="replace")
+        text += f"\n--- {name} ---\n" + (body[-6000:] if name in ("check.log","build.log") else body[:1200])
 enc = text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
 print(f"::notice title=CH13 ADV summary::{enc}")
 PYEOF
