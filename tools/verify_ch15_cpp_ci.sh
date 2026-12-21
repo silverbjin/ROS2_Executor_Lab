@@ -70,7 +70,11 @@ else
   note "PASS main lifecycle inactive no publish"
 fi
 for tr in configure activate deactivate cleanup; do
-  run_for 15 "$RUN/main_lc_$tr.log" ros2 lifecycle set /lifecycle_talker "$tr"
+  for attempt in 1 2 3 4; do
+    run_for 15 "$RUN/main_lc_$tr.log" ros2 lifecycle set /lifecycle_talker "$tr"
+    grep -qiE "success|transitioning" "$RUN/main_lc_$tr.log" && break
+    sleep 2
+  done
   sleep 1
 done
 check "main lifecycle configure" "$RUN/main_lifecycle.log" "STATE inactive"
