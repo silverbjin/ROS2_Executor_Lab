@@ -60,9 +60,12 @@ int main(int argc, char * argv[])
     rclcpp::spin_some(node);
     present.clear();
     // get_node_names_and_namespaces: Python 동명 메서드에 대응.
-    // 반환은 (이름, 네임스페이스) 쌍 목록이다.
-    for (const auto & [name, ns] : node->get_node_names_and_namespaces()) {
-      (void)ns;
+    // C++에서는 노드 그래프 인터페이스를 거쳐 호출하며,
+    // 반환은 이름 -> 네임스페이스 목록 map이다.
+    for (const auto & [name, namespaces] :
+      node->get_node_graph_interface()->get_node_names_and_namespaces())
+    {
+      (void)namespaces;
       present.insert(name);
     }
     const bool all = std::all_of(expected.begin(), expected.end(),
