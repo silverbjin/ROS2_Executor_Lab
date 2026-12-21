@@ -1,0 +1,18 @@
+cmake_minimum_required(VERSION 3.8)
+project(ch16_safety_cpp)
+if(NOT CMAKE_CXX_STANDARD)
+  set(CMAKE_CXX_STANDARD 17)
+endif()
+find_package(ament_cmake REQUIRED)
+add_library(ch16_safety src/safety.cpp)
+target_include_directories(ch16_safety PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>)
+install(TARGETS ch16_safety ARCHIVE DESTINATION lib LIBRARY DESTINATION lib)
+install(DIRECTORY include/ DESTINATION include)
+if(BUILD_TESTING)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_safety test/test_safety.cpp)
+  target_link_libraries(test_safety ch16_safety)
+endif()
+ament_package()
