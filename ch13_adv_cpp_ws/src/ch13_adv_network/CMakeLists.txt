@@ -15,8 +15,9 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(ament_index_cpp REQUIRED)
+find_package(rmw REQUIRED)
 find_package(ch13_adv_profile REQUIRED)
-set(dependencies rclcpp std_msgs ament_index_cpp ch13_adv_profile)
+set(dependencies rclcpp std_msgs ament_index_cpp rmw ch13_adv_profile)
 
 # 헤더(include/) 경로 등록. Python 패키지 디렉터리 구조가 하던 일이다.
 include_directories(include)

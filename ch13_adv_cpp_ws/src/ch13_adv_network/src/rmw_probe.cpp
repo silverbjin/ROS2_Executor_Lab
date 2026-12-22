@@ -8,7 +8,7 @@
 
 #include "ch13_adv_profile/common.hpp"
 #include "rclcpp/rclcpp.hpp"
-#include "rclcpp/utilities.hpp"
+#include "rmw/rmw.h"  // RMW 식별자는 rclcpp가 아니라 rmw C API가 제공한다
 #include "std_msgs/msg/string.hpp"
 
 int main(int argc, char ** argv)
@@ -16,7 +16,7 @@ int main(int argc, char ** argv)
   rclcpp::init(argc, argv);
   // Python get_rmw_implementation_identifier() 대응.
   // 반환값은 const char*(C 문자열)라 std::string으로 받아 둔다.
-  std::string rmw = rclcpp::get_rmw_implementation_identifier();
+  std::string rmw = rmw_get_implementation_identifier();
   auto node = std::make_shared<rclcpp::Node>("rmw_probe");
   rclcpp::QoS qos(rclcpp::KeepLast(50));
   qos.reliability(rclcpp::ReliabilityPolicy::Reliable);
