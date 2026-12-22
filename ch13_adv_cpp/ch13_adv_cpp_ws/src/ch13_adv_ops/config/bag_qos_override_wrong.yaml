@@ -1,0 +1,6 @@
+# 잘못된 오버라이드 재현용 (LAB-A7): Best-Effort 발행에 Reliable 기록
+/ch13_adv/stream:
+  reliability: reliable
+  durability: volatile
+  history: keep_last
+  depth: 10
