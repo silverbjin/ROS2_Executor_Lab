@@ -1,6 +1,23 @@
 # ROS 2 Executor Lab — 학생 실습 및 공개 CI
 Ch09 V2 (R11 소스 / R12 초심자 가이드) · Ubuntu 24.04 WSL2 / ROS 2 Jazzy / Gazebo Harmonic / TurtleBot3 Waffle Pi. 교육용 시뮬레이션 전용.
 
+## ROS 2 Jazzy 강의록 통합 인덱스 (CH13~CH16)
+
+소스·문서는 이 저장소 main, PPTX·ZIP 바이너리는 GitHub Releases 자산으로 배포한다.
+GitHub 자동 생성 Source code (zip)/(tar.gz)는 배포 파일이 아니다.
+
+| 챕터 | 주제 | 학생 배포 | 실습 코드 | CI 검수 증거 |
+|---|---|---|---|---|
+| CH13 | QoS 정책과 DDS 미들웨어 + 선택 심화 "실무 QoS·DDS"(자율학습형) | [ch13-v3](https://github.com/silverbjin/ROS2_Executor_Lab/releases/tag/ch13-v3) | Python + C++ 본편·심화 (`ch13/`·`ch13_adv/`·`ch13_cpp/`·`ch13_adv_cpp/`) | 본편 #10 PASS, 심화 #29 PASS 22+HOLD 1 → #61 해소, C++판 #87 ALL PASS |
+| CH14 | TF2 좌표 변환 + 선택 심화 "실무 TF2"(강의 90분+실습 120분) | [ch14-v3](https://github.com/silverbjin/ROS2_Executor_Lab/releases/tag/ch14-v3) | Python + C++ 본편·심화 (`ch14/`·`ch14_adv/`·`ch14_cpp/`·`ch14_adv_cpp/`) | 심화 #21 전 항목 PASS, C++판 #70 전 항목 PASS |
+| CH15 | Lifecycle·Composition과 빌드·실행 + 선택 심화(자율학습형) | [ch15-v3](https://github.com/silverbjin/ROS2_Executor_Lab/releases/tag/ch15-v3) | Python + C++ 본편·심화 (`ch15/`·`ch15_adv/`·`ch15_cpp/`·`ch15_adv_cpp/`) | 심화 #36 PASS+HOLD 1, deb #56 PASS, C++판 #74 전 항목 PASS+HOLD 1 |
+| CH16 | 디버깅·시각화·테스트(RViz2·rqt·rosbag, pytest·gtest) + 선택 심화(자율학습형) | [ch16-v3](https://github.com/silverbjin/ROS2_Executor_Lab/releases/tag/ch16-v3) | Python + C++ 본편·심화 (`ch16/`·`ch16_adv/`·`ch16_cpp/`·`ch16_adv_cpp/`) | 본편 #43 PASS+HOLD 1, 심화 #50 16 PASS, C++판 #69 19 PASS |
+
+이전 릴리스(ch13-v1·v2, ch14-v1·v2, ch15-v1·v2, ch16-v1·v2)는 이력으로 유지된다.
+모든 챕터는 초급·중급·고급(선택 심화) 실습 패키지를 갖추며, 고급 심화는 실무 적용 사례 중심으로 설계한다.
+심화 통과 기준: 총점 70점 이상, 회귀 검증 항목이 배점 절반 미만이면 총점과 무관하게 재수행, 본편 무가산.
+
+
 ## Ch10 Topic 통신 — P08-R02 / P09-R01
 Ubuntu 24.04 WSL2 / ROS 2 Jazzy. Ch10 신규 실습은 로봇·Gazebo와 연결하지 않는 독립 Topic 통신이다. 180분 강의 + 180분 실습.
 1. [환경·클론·빌드](student/ch10/SETUP_KO.md)
