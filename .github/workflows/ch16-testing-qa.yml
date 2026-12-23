@@ -1,0 +1,85 @@
+name: CH16 Standalone LAB QA
+on:
+  push:
+    branches: [qa/ch16-testing-r01]
+    paths: [ch16_testing_qa/**, .github/workflows/ch16-testing-qa.yml]
+  pull_request:
+    branches: [main]
+    paths: [ch16_testing_qa/**, .github/workflows/ch16-testing-qa.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+    working-directory: ch16_testing_qa
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          cat /etc/os-release
+          sudo apt-get update
+          sudo apt-get install -y python3-pytest
+          /usr/bin/python3 -m pytest --version
+          echo /usr/bin >> "$GITHUB_PATH"
+      - name: LAB01-03
+        run: |
+          bash scripts/run_unit.sh basic
+          bash scripts/run_unit.sh python
+          python3 scripts/run_mutation.py python
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ch16-python-results
+          path: ch16_testing_qa/runs/
+  cpp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install
+        run: |
+          cat /etc/os-release
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake libgtest-dev
+          g++ --version
+          cmake --version
+      - name: LAB04
+        run: |
+          bash scripts/run_unit.sh cpp
+          python3 scripts/run_mutation.py cpp
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ch16-cpp-results
+          path: ch16_testing_qa/runs/
+  ros:
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ubuntu 24.04 Jazzy dependencies
+        run: |
+          cat /etc/os-release
+          bash scripts/install_ubuntu24.sh --ros
+      - name: LAB06 normal fault restore
+        run: |
+          bash scripts/run_ros.sh normal
+          bash scripts/run_ros.sh fault
+          bash scripts/run_ros.sh normal
+      - name: LAB07 actual record and input-only replay
+        if: always()
+        run: |
+          source scripts/ros_env.sh
+          python3 scripts/verify_bag.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ch16-ros-results
+          path: |
+            ch16_testing_qa/runs/
+            ch16_testing_qa/ros_ws/log/
