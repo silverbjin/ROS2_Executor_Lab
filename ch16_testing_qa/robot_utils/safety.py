@@ -8,4 +8,4 @@ def compute_stop_distance(v: float, decel: float = 1.5) -> float:
         raise ValueError("입력은 유한한 수여야 합니다.")
     if v < 0 or decel <= 0:
         raise ValueError("속도는 0 이상, 감속도는 양수여야 합니다.")
-    return v / (2.0 * decel)
+    return v * v / (2.0 * decel)
