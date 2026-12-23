@@ -19,12 +19,18 @@ OUT="$(mktemp -d "$ROOT/runs/ros_${mode}_XXXXXX" 2>/dev/null)" || {
   mkdir -p "$ROOT/runs"; OUT="$(mktemp -d "$ROOT/runs/ros_${mode}_XXXXXX")"; }
 export CH16_BAD_TOPIC=0
 [[ "$mode" == fault ]] && export CH16_BAD_TOPIC=1
+RESULT_DIR="$PWD/build/ch16_safety/test_results"
+# Jazzy ament writes to its configured build directory; remove old results only.
+rm -rf "$RESULT_DIR"
 set +e
 colcon test --packages-select ch16_safety --return-code-on-test-failure \
-  --event-handlers console_direct+ --test-result-base "$OUT/results" 2>&1 | tee "$OUT/colcon.log"
+  --event-handlers console_direct+ 2>&1 | tee "$OUT/colcon.log"
 rc=${PIPESTATUS[0]}
-colcon test-result --test-result-base "$OUT/results" --verbose 2>&1 | tee "$OUT/test-result.log"
+colcon test-result --test-result-base "$PWD/build" --verbose 2>&1 | tee "$OUT/test-result.log"
 result_rc=${PIPESTATUS[0]}
 set -e
+mkdir -p "$OUT/results"
+cp -a "$RESULT_DIR/." "$OUT/results/"
+find "$OUT/results" -type f -name '*.xml' -print
 python3 "$ROOT/scripts/check_ros_result.py" "$mode" "$OUT/results" "$rc" "$result_rc"
 echo "Evidence: $OUT"
