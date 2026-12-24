@@ -1,0 +1,4 @@
+# CH17 환경 준비 R01
+- Native Ubuntu 24.04, Python 3.12, NumPy 1.26 이상 (apt 기준)
+- 확인: `python3 -c "import numpy; print(numpy.__version__)"`
+- 워크스페이스: CH17_Lab_WS.zip 압축 해제 후 `bash tools/check.sh`
