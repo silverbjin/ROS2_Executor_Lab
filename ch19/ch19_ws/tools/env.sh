@@ -1,4 +1,5 @@
-#!/usr/bin/env bash
-# 환경 확인: Native Ubuntu 24.04, Python 3.12, NumPy 1.26 이상 (apt python3-numpy)
-python3 -c "import sys; print('Python', sys.version.split()[0])"
-python3 -c "import numpy; print('NumPy', numpy.__version__)" || echo "NumPy 없음: sudo apt install python3-numpy"
+#!/bin/sh
+python3 --version
+python3 -c "import numpy;print('numpy',numpy.__version__)"
+python3 -m pytest --version || echo 'pytest 부재: python3-pytest 설치 필요(필수 판정 도구)'
+echo 'Jupyter/Matplotlib은 선택 경로(NOT_RUN), 필수 판정은 스크립트+셀 러너+pytest'
