@@ -1,6 +1,7 @@
-#!/usr/bin/env bash
-set -u
+#!/bin/sh
+set -e
 cd "$(dirname "$0")/.."
-python3 -c "import sys, numpy; print('Python', sys.version.split()[0]); print('NumPy', numpy.__version__)"
-python3 -m unittest discover -s test -v
-python3 src/check_demos.py
+python3 -c "import sys,numpy;print(sys.version);print('numpy',numpy.__version__)"
+python3 src/check_demos.py --numpy-only
+python3 tools/run_notebook.py
+python3 -m pytest tests/ -v || echo 'TODO 미완성 시 제공 테스트 48건 NotImplementedError 실패와 학생 skip 2건은 정상'

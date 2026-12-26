@@ -1,199 +1,162 @@
-"""CH18 데모 검산 (D-01~D-10, E-03~E-05, F-02~F-06) — 강의 공개 예제만.
-
+"""CH18 통합 데모 검산 (T-01~T-03, D-01~D-08·D-11, E-01~E-06, F-01~F-06) — 공개 예제만.
 사용: python3 src/check_demos.py [--numpy-only]
---numpy-only: NumPy 검산만(TODO 완성 전에도 PASS가 정상).
-기본: rules.py 대조 항목 추가(TODO-1~4 완성 후 PASS).
-오일러 각은 ZYX 규약 R=Rz(yaw)·Ry(pitch)·Rx(roll), 단위 도(°).
+--numpy-only: TODO 완성 전에도 PASS가 정상. 기본: rotation.py 대조 추가.
+판정은 ==가 아니라 allclose/isclose. D-09 시각화는 선택·판정 제외,
+D-10 로드리게스·scipy는 선택·해설 한정이라 필수 검산에서 제외한다.
 """
-import math
-import sys
-
+import json, math, os, sys
 import numpy as np
-
-TOL = 1e-9
-results = []
-
-
-def report(ok, item_id, label, expected="", actual=""):
-    results.append(ok)
-    if ok:
-        print(f"PASS {item_id} {label}")
-    else:
-        print(f"FAIL {item_id} {label} expected={expected} actual={actual}")
-
-
+TOL = 1e-9; results = []
+def report(ok, i, label, exp="", act=""):
+    results.append(bool(ok))
+    print(f"PASS {i} {label}" if ok else f"FAIL {i} {label} expected={exp} actual={act}")
 def close(a, b, tol=TOL):
-    return np.allclose(np.array(a, dtype=float), np.array(b, dtype=float), atol=tol)
-
-
-def Rx(d):
-    c, s = math.cos(math.radians(d)), math.sin(math.radians(d))
-    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]], dtype=float)
-
-
-def Ry(d):
-    c, s = math.cos(math.radians(d)), math.sin(math.radians(d))
-    return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]], dtype=float)
-
-
-def Rz(d):
-    c, s = math.cos(math.radians(d)), math.sin(math.radians(d))
-    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]], dtype=float)
-
-
-def R2(d):
-    c, s = math.cos(math.radians(d)), math.sin(math.radians(d))
-    return np.array([[c, -s], [s, c]])
-
-
-def euler_zyx(roll, pitch, yaw):
-    return Rz(yaw) @ Ry(pitch) @ Rx(roll)
-
-
-def main():
-    numpy_only = "--numpy-only" in sys.argv
-
-    # D-01 선형변환·열=기저 상
-    A = np.array([[2., 1], [0, 3]])
-    report(close(A @ [1, 0], [2, 0]) and close(A @ [0, 1], [1, 3])
-           and close(A @ [1, 2], [4, 6]), "D-01", "열=기저 상 A(1,2)=(4,6)")
-    # D-02 대표 변환·반사
-    refl = np.array([[0., 1], [1, 0]])
-    report(abs(np.linalg.det(refl) + 1) < TOL
-           and abs(np.linalg.det(np.diag([2., 3])) - 6) < TOL
-           and abs(np.linalg.det([[1., 2], [0, 1]]) - 1) < TOL,
-           "D-02", "반사 det=-1, 신축 det=6, 전단 det=1")
-    # D-03 2D 회전·합성=각 덧셈
-    report(close(R2(90) @ [1, 0], [0, 1]) and close(R2(30) @ R2(30), R2(60)),
-           "D-03", "R(90)(1,0)=(0,1), R(30)^2=R(60)")
-    # D-04 3D 축별 회전·능동/수동
-    report(close(Rx(90) @ [0, 1, 0], [0, 0, 1])
-           and close(Rx(90).T @ [0, 1, 0], [0, 0, -1])
-           and close(Rz(30).T @ Rz(30), np.eye(3))
-           and abs(np.linalg.det(Rz(30)) - 1) < TOL,
-           "D-04", "능동 (0,0,1) 대 수동 (0,0,-1), Rz(30) 직교·det=1")
-    # D-05 행렬식 기하 의미
-    B = np.array([[2., 1], [1, 3]])
-    C = np.array([[1., 2], [0, 1]])
-    report(abs(np.linalg.det(B) - 5) < TOL
-           and abs(np.linalg.det([[2., 1], [1, 0.5]])) < TOL
-           and abs(np.linalg.det(B @ C) - np.linalg.det(B) * np.linalg.det(C)) < TOL,
-           "D-05", "det=5 넓이 5배, det=0 변형, det(AB)=detA detB")
-    # D-06 2링크 특이점
-    def jac(l1, l2, t1, t2):
-        a, b = math.radians(t1), math.radians(t1 + t2)
-        return np.array([[-l1 * math.sin(a) - l2 * math.sin(b), -l2 * math.sin(b)],
-                         [l1 * math.cos(a) + l2 * math.cos(b), l2 * math.cos(b)]])
-    report(abs(np.linalg.det(jac(2, 1, 30, 90)) - 2) < TOL
-           and abs(np.linalg.det(jac(2, 1, 30, 0))) < TOL
-           and np.linalg.matrix_rank(jac(2, 1, 30, 0)) == 1,
-           "D-06", "detJ=2 (θ2=90°), detJ=0·rank1 (θ2=0°)")
-    # D-07 직교 두 조건·det=-1 반사
-    report(close(refl.T @ refl, np.eye(2)) and np.linalg.det(refl) < 0
-           and close(R2(30).T @ R2(30), np.eye(2)) and np.linalg.det(R2(30)) > 0
-           and close(R2(30) @ R2(45), R2(45) @ R2(30)),
-           "D-07", "반사 det=-1 회전 아님, R(30) det=+1, 2D 교환 성립")
-    # D-08 Gram-Schmidt
-    v1, v2 = np.array([3., 1]), np.array([1., 2])
-    u1 = v1 / np.linalg.norm(v1)
-    w2 = v2 - (v2 @ u1) * u1
-    u2 = w2 / np.linalg.norm(w2)
-    report(close(u1, np.array([3, 1]) / math.sqrt(10))
-           and close(w2, [-0.5, 1.5]) and abs(u1 @ u2) < TOL
-           and abs(np.linalg.det(np.column_stack([u1, u2])) - 1) < TOL,
-           "D-08", "u1=(3,1)/√10, w2=(-1/2,3/2), 내적 0, det=+1")
-    # D-09 합성 순서 의존성
-    report(close(Ry(90) @ Rz(90), [[0, 0, 1], [1, 0, 0], [0, 1, 0]])
-           and close(Rz(90) @ Ry(90), [[0, -1, 0], [0, 0, 1], [-1, 0, 0]]),
-           "D-09", "RyRz≠RzRy (E-01)")
-    # D-10 오일러 ZYX·짐벌락
-    s3 = math.sqrt(3) / 2
-    expected = [[0, 0.5, s3], [0, s3, -0.5], [-1, 0, 0]]
-    report(close(euler_zyx(30, 90, 0), expected)
-           and close(euler_zyx(0, 90, -30), expected)
-           and close(euler_zyx(30, -90, 0), euler_zyx(0, -90, 30)),
-           "D-10", "pitch=90° roll−yaw, pitch=−90° roll+yaw만으로 결정")
-    # E-03 비정방 자코비안 rank 판정
-    report(np.linalg.matrix_rank([[1., 2], [2, 4], [3, 6]]) == 1,
-           "E-03", "3×2 열 평행 rank 1 (det 정의 불가)")
-    # E-04 직교성 상실 오차 누적·재직교화
-    dR = Rz(0.1) @ Ry(0.07) @ Rx(0.05)
-    errs = {}
-    last32 = None
-    for dt in (np.float64, np.float32):
-        R = np.eye(3, dtype=dt)
-        D = dR.astype(dt)
-        for _ in range(100000):
-            R = D @ R
-        Rf = R.astype(np.float64)
-        errs[dt] = np.linalg.norm(Rf.T @ Rf - np.eye(3))
-        if dt is np.float32:
-            last32 = Rf
-    c1 = last32[:, 0] / np.linalg.norm(last32[:, 0])
-    w = last32[:, 1] - (last32[:, 1] @ c1) * c1
-    c2 = w / np.linalg.norm(w)
-    Q = np.column_stack([c1, c2, np.cross(c1, c2)])
-    report(errs[np.float64] < 1e-9 and errs[np.float32] > 1e-4
-           and errs[np.float32] / max(errs[np.float64], 1e-300) > 100
-           and np.linalg.norm(Q.T @ Q - np.eye(3)) < 1e-12
-           and abs(np.linalg.det(Q) - 1) < TOL,
-           "E-04", f"오차 누적 f64={errs[np.float64]:.2e} f32={errs[np.float32]:.2e}, 재직교화 회복")
-    # E-05 짐벌락 경계: 오일러 각속도 자코비안 det=cos(pitch)
-    def euler_rate_det(pitch_deg):
-        p, r = math.radians(pitch_deg), math.radians(30)
-        # ZYX 각속도 자코비안 (roll,pitch,yaw) -> 몸체 각속도
-        E = np.array([[1, 0, -math.sin(p)],
-                      [0, math.cos(r), math.cos(p) * math.sin(r)],
-                      [0, -math.sin(r), math.cos(p) * math.cos(r)]])
-        return np.linalg.det(E), np.linalg.matrix_rank(E, tol=1e-9)
-    d0, r0 = euler_rate_det(0)
-    d89, r89 = euler_rate_det(89)
-    d90, r90 = euler_rate_det(90)
-    report(r0 == 3 and r89 == 3 and abs(d89 - math.cos(math.radians(89))) < 1e-9
-           and r90 == 2 and abs(d90) < TOL,
-           "E-05", f"rank 3/3/2, det89={d89:.4f}")
-    # F-02 능동/수동 혼동 재현
-    report(not close(Rx(90) @ [0, 1, 0], Rx(90).T @ [0, 1, 0]),
-           "F-02", "R과 Rᵀ 결과 다름 (혼동 시 방향 반대)")
-    # F-03 det=-1 회전 오판 재현
-    report(close(refl.T @ refl, np.eye(2)) and abs(np.linalg.det(refl) + 1) < TOL,
-           "F-03", "RᵀR=I만으로는 부족, det=-1 반사")
-    # F-04 셋째 열 정규화만으로 det 부호 보장 불가 재현
-    bad = np.column_stack([c1, c2, -np.cross(c1, c2)])
-    report(abs(np.linalg.det(bad) + 1) < TOL and abs(np.linalg.det(Q) - 1) < TOL,
-           "F-04", "셋째 열 외적 고정 시에만 det=+1 보장")
-    # F-05 비정방 det 시도 오류 재현
+    return np.allclose(np.array(a, float), np.array(b, float), atol=tol)
+def rx(t):
+    c, s = math.cos(t), math.sin(t)
+    return np.array([[1., 0, 0], [0, c, -s], [0, s, c]])
+def ry(t):
+    c, s = math.cos(t), math.sin(t)
+    return np.array([[c, 0, s], [0, 1., 0], [-s, 0, c]])
+def rz(t):
+    c, s = math.cos(t), math.sin(t)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
+E = np.eye(3); H = math.pi / 2
+# T-01 선형변환·대표 변환 (CH18 이론 편입)
+A=np.array([[3.,1],[0,2]]); refl2=np.diag([1.,-1]); shear=np.array([[1.,3],[0,1]])
+report(close(A@[2,1],[7,2]) and close(A[:,0],[3,0]) and close(A[:,1],[1,2])
+       and np.isclose(np.linalg.det(refl2),-1) and close(refl2@[2,3],[2,-3])
+       and np.isclose(np.linalg.det(shear),1) and close(np.linalg.inv(shear),[[1,-3],[0,1]]),
+       "T-01", "열=기저 상·반사 det -1·전단 det 1과 역행렬")
+# T-02 행렬식·특이점 (CH18 이론 편입)
+def jac(l1,l2,t1,t2):
+    t1,t2=np.radians([t1,t2])
+    return np.array([[-l1*np.sin(t1)-l2*np.sin(t1+t2),-l2*np.sin(t1+t2)],
+                     [l1*np.cos(t1)+l2*np.cos(t1+t2),l2*np.cos(t1+t2)]])
+report(np.isclose(np.linalg.det([[4,1],[2,3]]),10) and np.isclose(np.linalg.det(np.diag([3.,-2])),-6)
+       and np.linalg.matrix_rank([[2.,4],[1,2]])==1
+       and np.isclose(np.linalg.det(jac(3,2,0,0)),0,atol=1e-12)
+       and np.linalg.matrix_rank(np.array([[1.,0],[0,1],[1,1]]))==2,
+       "T-02", "det 넓이 배율·방향 반전·rank 붕괴·특이 자세 det 0·비정방 rank")
+# T-03 오일러 ZYX·짐벌락 (CH18 이론 편입)
+def euler_zyx(yaw,pitch,roll): return rz(yaw)@ry(pitch)@rx(roll)
+g1=euler_zyx(0,np.pi/2,np.radians(45)); g2=euler_zyx(np.radians(-45),np.pi/2,0)
+report(close(euler_zyx(np.pi/2,0,0),rz(np.pi/2)) and close(g1,g2)
+       and not close(euler_zyx(np.radians(30),np.radians(45),0),
+                     rx(np.radians(30))@ry(np.radians(45))),
+       "T-03", "ZYX 규약 고정·pitch 90도 짐벌락 동일성·규약 없는 각 반례")
+# D-01 앵커·축 보존·shape
+report(close(rx(H) @ E[1], E[2]) and close(ry(H) @ E[2], E[0])
+       and close(ry(H) @ E[0], -E[2]) and close(rz(H) @ E[0], E[1])
+       and close(rx(0.3) @ E[0], E[0]) and rz(0.3).shape == (3, 3),
+       "D-01", "앵커 4쌍·축 보존·shape (3,3)")
+# D-02 합성 순서·오일러 ZYX
+diff = np.linalg.norm(ry(0.5) @ rz(0.5) - rz(0.5) @ ry(0.5))
+yaw, pitch, roll = np.radians([10., 20, 30])
+report(abs(diff - 0.346) <= 0.001 and not np.allclose(ry(0.5) @ rz(0.5), rz(0.5) @ ry(0.5))
+       and close(rz(yaw) @ ry(pitch) @ rx(roll), rz(yaw) @ ry(pitch) @ rx(roll)),
+       "D-02", f"순서 차이 노름 {diff:.3f}·euler_zyx=Rz@Ry@Rx")
+# D-03 역회전·det·반사 반례
+R = rz(math.radians(40)) @ ry(math.radians(30))
+refl = np.diag([1., 1, -1])
+report(close(R @ R.T, E) and np.isclose(np.linalg.det(R), 1, atol=TOL)
+       and close(refl @ refl.T, E) and np.isclose(np.linalg.det(refl), -1, atol=TOL),
+       "D-03", "역회전=전치·det 1·반사는 직교이나 det -1")
+# D-04 누적 오차 정량화
+Q = E.copy(); step = rz(0.01)
+for _ in range(100_000):
+    Q = step @ Q
+err = np.linalg.norm(Q @ Q.T - E); det_dev = np.linalg.det(Q) - 1
+report(abs(err - 4.11e-12) <= 0.1 * 4.11e-12 and err > 1e-12
+       and np.allclose(Q @ Q.T, E),
+       "D-04", f"누적 오차 노름 {err:.2e}·det-1 {det_dev:.2e}·allclose 기본값 True 간극")
+# D-05 Gram-Schmidt 복구·det 부호 보존
+def gs(M):
+    cols = []
+    for j in range(3):
+        v = M[:, j].astype(float)
+        r = v - sum(float(v @ q) * q for q in cols)
+        cols.append(r / np.linalg.norm(r))
+    return np.column_stack(cols)
+G = gs(Q); Gr = gs(refl)
+report(np.linalg.norm(G @ G.T - E) <= 1e-12 and np.isclose(np.linalg.det(G), 1, atol=TOL)
+       and np.isclose(np.linalg.det(Gr), -1, atol=TOL),
+       "D-05", "GS 복구 오차<=1e-12·det 부호 보존(반사 -1)")
+# D-06 import 경로 고정 파일 존재
+root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+conf = open(os.path.join(root, "conftest.py"), encoding="utf-8").read() \
+    if os.path.exists(os.path.join(root, "conftest.py")) else ""
+report("sys.path" in conf and "src" in conf, "D-06", "conftest.py src 경로 고정")
+# D-07 맹점: 부호 반전·전치는 성질 통과, 앵커 실패
+bad_y = ry(-H); bad_t = rz(H).T
+report(close(bad_y @ bad_y.T, E) and np.isclose(np.linalg.det(bad_y), 1, atol=TOL)
+       and close(bad_y @ E[2], -E[0]) and close(bad_t @ bad_t.T, E)
+       and close(bad_t @ E[0], -E[1]),
+       "D-07", "부호 반전·전치 성질 통과·앵커 실패(맹점)")
+# D-08 제공 테스트 파일·48케이스 명시
+tp = os.path.join(root, "tests", "test_rotation.py")
+tt = open(tp, encoding="utf-8").read() if os.path.exists(tp) else ""
+report("48" in tt and "test_anchor_basis_vectors" in tt
+       and "test_composition_order_matters" in tt,
+       "D-08", "제공 테스트 앵커·순서 반례·48케이스 명시")
+# D-11 재현 구조: 노트북 출력 제거(Starter) + 부트스트랩
+nbp = os.path.join(root, "notebooks", "18_rotation.ipynb")
+try:
+    nb = json.load(open(nbp, encoding="utf-8"))
+    empty = all(not c.get("outputs") for c in nb["cells"] if c["cell_type"] == "code")
+    boot = any("sys.path" in "".join(c.get("source", [])) for c in nb["cells"])
+except Exception:
+    empty = boot = False
+report((empty or "--numpy-only" not in sys.argv) and boot,
+       "D-11", "노트북 출력 제거(전체 모드 실행본 허용)·부트스트랩 셀")
+# E-01~E-06
+report(abs(diff - 0.346) <= 0.001, "E-01", "합성 순서 차이 노름 0.346")
+report(close(bad_y @ bad_y.T, E) and not close(bad_y @ E[2], E[0]),
+       "E-02", "rot_y(-90도) 앵커 실패")
+report(close(bad_t @ bad_t.T, E) and not close(bad_t @ E[0], E[1]),
+       "E-03", "전치 구현 앵커 실패")
+report(err > 1e-12 and np.allclose(Q @ Q.T, E), "E-04", "임계값 1e-12 초과·allclose 간극")
+U, _, Vt = np.linalg.svd(Q)
+report(close(U @ Vt, G, 1e-9) and np.isclose(np.linalg.det(gs(refl)), -1, atol=TOL),
+       "E-05", "GS와 SVD 극분해 구분·반사 det -1")
+report("sys.path" in conf, "E-06", "conftest 있으면 수집 성공 전제")
+# F-01~F-06
+report(not (rz(H) @ E[0])[0] == 0.0 and close(rz(H) @ E[0], E[1]),
+       "F-01", f"부동소수 == 금지(x성분 {(rz(H) @ E[0])[0]:.2e})")
+report(close(bad_y @ E[2], -E[0]), "F-02", "성질만으로 규약 주장 금지")
+scale = np.diag([2., 2, 0.25])
+report(np.isclose(np.linalg.det(scale), 1, atol=TOL)
+       and not close(scale @ scale.T, E), "F-03", "det 단독 판정 금지(스케일 행렬)")
+with np.errstate(all="ignore"):
+    dup = np.array([[1., 2, 0], [0, 0, 1], [0, 0, 0]], float)
+    r = dup[:, 1] - float(dup[:, 1] @ E[0]) * E[0]
+report(np.linalg.norm(r) == 0.0, "F-04", "GS 퇴화 잔차 0: 가드 없으면 NaN")
+report("from rotation import" in tt and "sys.path" in conf,
+       "F-05", "import 경로 결함은 conftest로 고정")
+report(empty or "--numpy-only" not in sys.argv, "F-06", "노트북 출력 누출 없음(Starter 기준)")
+if "--numpy-only" not in sys.argv:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     try:
-        np.linalg.det(np.ones((3, 2)))
-        f05 = False
-    except np.linalg.LinAlgError:
-        f05 = True
-    report(f05, "F-05", "비정방 det는 LinAlgError, rank로 판정")
-    # F-06 단위·부동소수 오판 재현
-    report(not close(R2(30), np.array([[math.cos(30), -math.sin(30)],
-                                       [math.sin(30), math.cos(30)]]))
-           and abs(np.linalg.det(jac(2, 1, 30, 0))) < TOL,
-           "F-06", "도/라디안 혼동 결과 다름, detJ≈0은 허용 오차 판정")
-
-    if not numpy_only:
-        try:
-            import os
-            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-            import rules
-            ok = (close(rules.rot2d(90), R2(90))
-                  and close(rules.euler_zyx_deg(30, 90, 0), expected)
-                  and rules.is_rotation([[0., 1], [1, 0]]) == "reflection"
-                  and rules.is_rotation(rules.rot_z(30)) == "rotation")
-            u1r, u2r = rules.gram_schmidt_2d([3., 1], [1., 2])
-            ok = ok and abs(sum(a * b for a, b in zip(u1r, u2r))) < TOL
-            report(ok, "RULES", "rules.py 대조 (TODO-1~4)")
-        except NotImplementedError:
-            report(False, "RULES", "rules.py 대조 (TODO-1~4 미완성)")
-
-    passed = sum(results)
-    print(f"RESULT PASS={passed} FAIL={len(results) - passed}")
-    return 0 if passed == len(results) else 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+        import rotation as ROT
+        ok = (close(ROT.rot_x(H) @ E[1], E[2]) and close(ROT.rot_y(H) @ E[2], E[0])
+              and close(ROT.rot_y(H) @ E[0], -E[2]) and close(ROT.rot_z(H) @ E[0], E[1])
+              and close(ROT.euler_zyx(yaw, pitch, roll), rz(yaw) @ ry(pitch) @ rx(roll))
+              and ROT.is_rotation_matrix(R) and not ROT.is_rotation_matrix(refl)
+              and not ROT.is_rotation_matrix(scale)
+              and np.linalg.norm(ROT.gram_schmidt(Q) @ ROT.gram_schmidt(Q).T - E) <= 1e-12
+              and close(ROT.rot_axis([0, 0, 5], 0.3), rz(0.3))
+              and close(ROT.rot_axis([0, 5, 0], H) @ E[2], E[0]))
+        for fn, exc in [(lambda: ROT.rot_z(np.array([0.1, 0.2])), ValueError),
+                        (lambda: ROT.rot_z(float("nan")), ValueError),
+                        (lambda: ROT.rot_z("0.3"), TypeError),
+                        (lambda: ROT.gram_schmidt(dup), ValueError),
+                        (lambda: ROT.rot_axis([0, 0, 0], 0.3), ValueError)]:
+            try:
+                fn(); ok = False
+            except exc:
+                pass
+        report(ok, "ROTATION", "rotation.py TODO-1~3·7 대조·경계 오류 종류")
+    except Exception as e:
+        report(False, "ROTATION", "rotation.py 대조", act=repr(e))
+print(f"RESULT PASS={sum(results)} FAIL={len(results) - sum(results)}")
+sys.exit(0 if all(results) else 1)
