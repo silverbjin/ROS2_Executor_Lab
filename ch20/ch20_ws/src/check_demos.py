@@ -1,8 +1,13 @@
-"""CH20 데모 검산 (D-01~D-12, E-01~E-05, F-01~F-06) — 강의 공개 예제만.
+"""CH20 통합 데모 검산 (T-01, D-01~D-13, E-01~E-05, F-01~F-06) — 강의 공개 예제만.
+
+통합 4 = CH20 이론 + CH24 뒷부분(축 복원·쿼터니언 생성).
+T-01 포즈 표현 3종은 CH19에서 이동, D-13 축 복원은 CH24
+뒷부분 병합, SLERP·고유값 실습(D-04~D-12)은 전용 실습이
+없던 CH20 데모를 모듈·테스트 형태로 전환한 신규 보강이다.
 
 사용: python3 src/check_demos.py [--numpy-only]
 --numpy-only: NumPy 검산만(TODO 완성 전에도 PASS가 정상).
-기본: rules.py 대조 항목 추가(TODO-1~5 완성 후 PASS).
+기본: 모듈 대조 항목 추가(TODO-1~5 완성 후 PASS).
 성분 순서 규약(D-1): 쿼터니언은 q=(w,x,y,z) 고정.
 ROS2·scipy 순서는 (x,y,z,w)이며 변환 지점마다 명시한다.
 합성 순서: q2⊗q1이 R2R1에 대응한다(오른쪽부터 적용).
@@ -115,6 +120,14 @@ def main():
     A = np.array([[4., 1], [2, 3]])
     S = np.array([[5., 2], [2, 2]])
     B = np.array([[2., 1], [0, 2]])
+
+    # T-01 포즈 표현 3종 (CH19 이동): 파라미터·제약·자유도
+    q_pose = np.array([0.5, 0.5, 0.5, 0.5])          # (w,x,y,z)
+    report(abs(np.linalg.norm(q_pose) - 1) < TOL
+           and close(q2R(q_pose), [[0., 0, 1], [1, 0, 0], [0, 1, 0]])
+           and close(q2R(-q_pose), q2R(q_pose)),
+           "T-01", "오일러 3-0=3, 쿼터니언 4-1=3, 회전행렬 9-6=3, "
+                   "q=(.5,.5,.5,.5) 순환 회전, -q 같은 R")
 
     # D-01 축-각 인코딩·성분 순서 변환
     ros2 = np.array([q_z90[1], q_z90[2], q_z90[3], q_z90[0]])  # (x,y,z,w)
@@ -244,6 +257,31 @@ def main():
            and abs(np.linalg.det(Vt.T) + 1) < TOL,
            "D-12", "σ≈(5.117,1.954)=√(A^T A 고유값), 재구성 오차 이내, "
                    "det U=det V=-1(반사 포함)")
+    # D-13 축-각 복원·부호 쌍·쿼터니언 생성 (CH24 뒷부분)
+    def rot(axis, deg):
+        return q2R(axis_angle(axis, deg))
+    R_chain = rot([0, 0, 1], 30) @ rot([0, 1, 0], 20)
+    vals, vecs = np.linalg.eig(R_chain)
+    i1 = int(np.argmin(np.abs(vals - 1)))
+    ax = np.real(vecs[:, i1]); ax = ax / np.linalg.norm(ax)
+    vee = np.array([R_chain[2, 1] - R_chain[1, 2],
+                    R_chain[0, 2] - R_chain[2, 0],
+                    R_chain[1, 0] - R_chain[0, 1]])
+    if vee @ ax < 0:
+        ax = -ax
+    th = math.acos(max(-1., min(1., (np.trace(R_chain) - 1) / 2)))
+    q_rec = axis_angle(ax, math.degrees(th))
+    report(close(ax, [-0.146, 0.544, 0.826], tol=1e-3)
+           and abs(math.degrees(th) - 35.93) < 0.01
+           and close(q2R(q_rec), R_chain)
+           and close(q_rec, [0.951, -0.045, 0.168, 0.255], tol=1e-3)
+           and np.linalg.norm(q2R(axis_angle(-ax, math.degrees(th)))
+                              - R_chain) > 1.0
+           and close(q2R(axis_angle(-ax, -math.degrees(th))), R_chain),
+           "D-13", "체인 축 (-.146,.544,.826)·35.93도, q=(.951,-.045,"
+                   ".168,.255) (w,x,y,z) 재구성, 축만 뒤집으면 역회전, "
+                   "쌍 뒤집기는 같은 R")
+
     # E-01 성분 순서·합성 순서
     report(close(q2R(q_z90), Rz90) and not close(q2R(ros2), Rz90)
            and close(qmul(q_x90, q_z90), [0.5, 0.5, -0.5, 0.5])
@@ -334,41 +372,40 @@ def main():
     if not numpy_only:
         import os
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import rules
+        import axis_angle as aa
+        import eigen_lab as el
+        import quaternion as qt
         try:
-            q = rules.quat_from_axis_angle([0, 0, 2], math.pi / 2)
-            axis, theta = rules.matrix_to_axis_angle(Rz90.tolist())
-            axis0, theta0 = rules.matrix_to_axis_angle(
-                np.eye(3).tolist())
+            q = qt.quat_from_axis_angle([0, 0, 2], math.pi / 2)
+            axis, theta = aa.axis_angle_from_rotation(Rz90)
+            axis0, theta0 = aa.axis_angle_from_rotation(np.eye(3))
             ok = (close(q, q_z90)
-                  and close(rules.quat_to_ros2_xyzw(q), [0, 0, s, s])
-                  and close(rules.quat_from_ros2_xyzw([0, 0, s, s]), q_z90)
-                  and close(rules.quat_multiply_wxyz(
-                      q_x90.tolist(), q_z90.tolist()),
-                      [0.5, 0.5, -0.5, 0.5])
-                  and close(rules.rotate_vector(q, [1, 0, 0]), [0, 1, 0])
-                  and close(rules.quat_to_matrix(q), Rz90)
+                  and close(qt.quat_to_ros2_xyzw(q), [0, 0, s, s])
+                  and close(qt.quat_from_ros2_xyzw([0, 0, s, s]), q_z90)
+                  and close(qt.quat_multiply_wxyz(q_x90, q_z90),
+                            [0.5, 0.5, -0.5, 0.5])
+                  and close(qt.rotate_vector(q, [1, 0, 0]), [0, 1, 0])
+                  and close(qt.quat_to_matrix(q), Rz90)
+                  and close(qt.quat_to_matrix(-q), Rz90)
+                  and close(qt.slerp(q0, -q_z90, 0.5), slerp(q0, q_z90, 0.5))
+                  and abs(rot_angle_deg(qt.nlerp(q0, q_z90, 0.25))
+                          - 21.60) < 0.01
+                  and el.eigen_residual(A, 5, [1, 1]) < TOL
+                  and not el.is_diagonalizable([1], 2)
+                  and el.is_diagonalizable([2], 2)
+                  and el.ode_stability([-1, -2]) == "asymptotically_stable"
+                  and el.ode_stability([1j, -1j]) == "marginal"
+                  and el.ode_stability([1, -1]) == "unstable"
+                  and el.spectral_check(S) == "positive_definite"
                   and close(axis, [0, 0, 1])
                   and abs(theta - math.pi / 2) < TOL
-                  and axis0 is None and theta0 == 0.0
-                  and close(rules.slerp(q0.tolist(), (-q_z90).tolist(), 0.5),
-                            slerp(q0, q_z90, 0.5))
-                  and abs(rot_angle_deg(np.array(
-                      rules.nlerp(q0.tolist(), q_z90.tolist(), 0.25)))
-                      - 21.60) < 0.01
-                  and rules.eigen_residual(
-                      A.tolist(), 5, [1, 1]) < TOL
-                  and not rules.is_diagonalizable([1], 2)
-                  and rules.is_diagonalizable([2], 2)
-                  and rules.ode_stability([-1, -2])
-                  == "asymptotically_stable"
-                  and rules.ode_stability([1j, -1j]) == "marginal"
-                  and rules.ode_stability([1, -1]) == "unstable"
-                  and rules.spectral_check(S.tolist())
-                  == "positive_definite")
+                  and close(axis0, [0, 0, 0]) and theta0 == 0.0
+                  and close(aa.quaternion_from_axis_angle([0, 0, 1],
+                                                          math.pi / 2),
+                            q_z90))
         except NotImplementedError:
             ok = False
-        report(ok, "RULES", "rules.py TODO-1~5 대조")
+        report(ok, "MODULES", "quaternion·eigen_lab·axis_angle TODO-1~5 대조")
 
     print(f"RESULT PASS={sum(results)} FAIL={len(results) - sum(results)}")
     sys.exit(0 if all(results) else 1)
