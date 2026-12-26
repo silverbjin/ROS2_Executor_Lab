@@ -1,0 +1,99 @@
+"""CH23 동차변환 모듈 골격 (Starter).
+
+규약(P03 §4): T_AB = "B의 점을 A로", p_A = T_AB @ p_B,
+합성 T_AC = T_AB @ T_BC (오른쪽 먼저 적용). 점 w=1, 방향 w=0
+(병진 미적용). 법선은 공변 벡터라 강체 변환에선 w=0 방향과
+같지만 일반 아핀에선 역전치 변환이 필요하다.
+inv_T 공식 [R^T, -R^T t]의 전제는 "회전"이 아닌 "직교"다
+(반사 det=-1에서도 성립, 스케일·전단에서는 성립하지 않음).
+입력 계약 위반은 NaN 반환이 아니라 ValueError다.
+"""
+import numpy as np
+
+
+def _as_float_array(M, name):
+    try:
+        A = np.array(M, dtype=float)
+    except (TypeError, ValueError) as e:
+        raise ValueError(f"{name}은 실수 배열이어야 한다") from e
+    if not np.all(np.isfinite(A)):
+        raise ValueError(f"{name}에 유한하지 않은 값이 있다")
+    return A
+
+
+def _check_orth(R, orth_atol, name="R"):
+    err = float(np.linalg.norm(R @ R.T - np.eye(3)))
+    if err > orth_atol:
+        raise ValueError(
+            f"{name}이 직교 행렬이 아니다: ||RR^T-I||={err:.3e} > orth_atol={orth_atol:.1e} "
+            "(float64 계약: float32로 만든 회전은 orth_atol을 키워야 한다)")
+
+
+def _validate_make_T(R, t, orth_atol):
+    R = _as_float_array(R, "R"); t = _as_float_array(t, "t")
+    if R.shape != (3, 3):
+        raise ValueError(f"R shape는 (3,3)이어야 한다: {R.shape}")
+    if t.shape != (3,):
+        raise ValueError(f"t shape는 (3,)이어야 한다: {t.shape}")
+    _check_orth(R, orth_atol)
+    return R, t
+
+
+def _validate_inv_T(T, orth_atol):
+    T = _as_float_array(T, "T")
+    if T.shape != (4, 4):
+        raise ValueError(f"T shape는 (4,4)이어야 한다: {T.shape}")
+    if not np.allclose(T[3], [0, 0, 0, 1], atol=1e-9):
+        raise ValueError(f"T 마지막 행은 [0 0 0 1]이어야 한다: {T[3]}")
+    _check_orth(T[:3, :3], orth_atol, "T의 R 블록")
+    return T
+
+
+def _validate_gauss(A, b):
+    try:
+        A = np.array(A); b = np.array(b)
+    except (TypeError, ValueError) as e:
+        raise ValueError("A·b는 실수 배열이어야 한다") from e
+    if A.ndim != 2 or A.shape[0] != A.shape[1]:
+        raise ValueError(f"A shape는 (n,n)이어야 한다: {A.shape}")
+    if b.shape != (A.shape[0],):
+        raise ValueError(f"b shape는 (n,)이어야 한다: {b.shape}")
+    if not (np.all(np.isfinite(A.astype(float))) and np.all(np.isfinite(b.astype(float)))):
+        raise ValueError("A·b에 유한하지 않은 값이 있다")
+    # dtype 보존: float32 입력은 float32 소거, 정수는 float64 승격
+    dtype = np.result_type(A.dtype, b.dtype, np.float32)
+    if dtype == np.float16:
+        dtype = np.dtype(np.float32)
+    return A.astype(dtype), b.astype(dtype), dtype
+
+
+def make_T(R, t, orth_atol=1e-8):
+    """TODO-1: [R t; 0 0 0 1] 4x4 동차변환을 만든다.
+
+    R shape (3,3)·t shape (3,)·유한성·직교성(orth_atol) 검증은
+    헬퍼가 수행한다. det=+1을 요구하지 않는다(반사 허용).
+    """
+    R, t = _validate_make_T(R, t, orth_atol)
+    raise NotImplementedError("TODO-1 make_T")
+
+
+def inv_T(T, orth_atol=1e-8):
+    """TODO-2: 역변환 [R^T, -R^T t]를 반환한다.
+
+    T shape (4,4)·유한성·마지막 행·R 블록 직교성 검증은 헬퍼가
+    수행한다. 전제는 직교이며, 근거는 속도가 아니라 구조 보존·
+    직교 전제 수치 안정성이다.
+    """
+    T = _validate_inv_T(T, orth_atol)
+    raise NotImplementedError("TODO-2 inv_T")
+
+
+def naive_gauss(A, b, use_pivot=False):
+    """TODO-3: 가우스 소거로 Ax=b를 푼다.
+
+    dtype 보존(float32 입력은 float32 소거), 피벗이 정확히 0이면
+    ValueError(NaN 반환 금지). use_pivot=True는 부분 피벗팅
+    (각 단계 열 절댓값 최대 행 교환)이다.
+    """
+    A, b, dtype = _validate_gauss(A, b)
+    raise NotImplementedError("TODO-3 naive_gauss")
