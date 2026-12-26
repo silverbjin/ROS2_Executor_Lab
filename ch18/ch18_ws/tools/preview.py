@@ -1,6 +1,14 @@
-"""판정값 미리보기 — 강의 공개 예제만."""
+"""강의 공개 예제 판정값만 출력한다(연습문제 답 수치 없음)."""
 import math
-print("R(90°)·(1,0) = (0, 1)")
-print("det[[2,1],[1,3]] = 5 (넓이 5배)")
-print("짐벌락: ZYX pitch=90°에서 행렬은 roll−yaw만으로 결정")
-print("√3/2 ≈", round(math.sqrt(3) / 2, 4))
+import numpy as np
+H = math.pi / 2
+Rz = np.array([[0., -1, 0], [1, 0, 0], [0, 0, 1]])
+Ry = np.array([[0., 0, 1], [0, 1, 0], [-1, 0, 0]])
+print('Rz90 e_x', Rz @ [1, 0, 0], 'Ry90 e_z', Ry @ [0, 0, 1])
+def ry(t):
+    c, s = math.cos(t), math.sin(t)
+    return np.array([[c, 0, s], [0, 1., 0], [-s, 0, c]])
+def rz(t):
+    c, s = math.cos(t), math.sin(t)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
+print('order diff norm', np.linalg.norm(ry(0.5) @ rz(0.5) - rz(0.5) @ ry(0.5)))
