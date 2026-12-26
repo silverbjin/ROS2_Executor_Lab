@@ -1,4 +1,3 @@
-"""강의 공개 예제 판정값 미리보기."""
-import subprocess, sys, os
-sys.exit(subprocess.call([sys.executable, "src/check_demos.py", "--numpy-only"],
-                         cwd=os.path.join(os.path.dirname(__file__), "..")))
+import numpy as np
+a=np.array([1.,2,2]);b=np.array([2.,0,1])
+print('a.b',a@b,'cross',np.cross(a,b),'proj',(a@b)/(b@b)*b)

@@ -1,9 +1,10 @@
-# CH17 벡터·행렬 연산과 내적·외적 — 실습 워크스페이스 (Starter)
+# CH17 통합 실습 워크스페이스 (Starter)
 
-- 환경: Native Ubuntu 24.04, Python 3.12, NumPy 1.26 이상
-- 실행: `bash tools/check.sh` (환경 버전 출력 + 단위 테스트 + 데모 검산)
-- TODO-1~5를 완성하기 전에는 단위 테스트와 rules 대조 항목이
-  FAIL로 출력되는 것이 정상이다. NumPy 검산(D-01~D-09)은
-  Starter만으로 실행 가능하다: `python3 src/check_demos.py --numpy-only`
-- 손 계산 예상값을 Evidence Workbook에 먼저 기록한 뒤 검산한다.
-- 연습문제 세트(문제+힌트)는 `exercises/`에 P09에서 확정된다.
+통합 1(CH17+CH21) 360분(강의 150+실습 210) 중 실습 210분용.
+`python3 src/check_demos.py --numpy-only`와 `python3 tools/run_notebook.py`는
+TODO 완성 전에도 PASS가 정상이다. 인자 없는 check_demos와 단위 테스트 TODO
+항목은 `src/vectors.py` TODO-1~6 완성 후 PASS에 도달하며 미완성 시 FAIL이
+정상이다. 노트북 `notebooks/17_vectors.ipynb`는 출력 제거 Starter이며 TODO 셀
+placeholder를 완성하고 주석 assert를 풀어 판정한다. 판정은 ==가 아니라
+allclose/isclose, 퇴화 입력은 NaN이 아니라 ValueError다. pytest는 통합 2에서
+도입하므로 이 챕터 판정은 check_demos+노트북 셀 러너+unittest로 한다.
