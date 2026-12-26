@@ -1,4 +1,10 @@
-"""판정값 미리보기 — 강의 공개 예제만."""
-print("q=(w,x,y,z), z축 90도 q_z90=(0.7071,0,0,0.7071), ROS2 (x,y,z,w)=(0,0,0.7071,0.7071)")
-print("SLERP t=0.5 중간 자세 회전각 45도, NLERP t=0.25 약 21.60도")
-print("A=[[4,1],[2,3]] 고유값 5,2 / S=[[5,2],[2,2]] 고유값 6,1")
+"""강의 공개 예제 판정값만 출력한다(연습문제 답 수치 없음)."""
+import math
+import numpy as np
+H = math.pi / 2
+Rz = np.array([[0., -1, 0], [1, 0, 0], [0, 0, 1]])
+Ta = np.eye(4); Ta[:3, :3] = Rz; Ta[:3, 3] = [1, 0, 0]
+Tt = np.eye(4); Tt[:3, 3] = [0, 2, 0]
+print('point', Ta @ [1, 0, 0, 1], 'direction', Ta @ [1, 0, 0, 0])
+print('composition translations', (Ta @ Tt)[:3, 3], (Tt @ Ta)[:3, 3],
+      'diff norm', np.linalg.norm(Ta @ Tt - Tt @ Ta))
