@@ -1,14 +1,6 @@
-"""TODO-5: 실습 1~8 손 계산 결과와 연습문제 L1 배정 문항 풀이 기록 틀.
-
-예상값을 먼저 기록하고, 검산 스크립트 실행 결과와 대조한다.
-정답 대조는 검산 스크립트로만 한다.
-"""
-
-# TODO-5: 아래 딕셔너리에 손 계산 결과를 기록하라. 예: "실습1": 4
-HAND_CALCULATIONS = {
-    # "실습1": None,
-}
-
-EXERCISE_L1 = {
-    # "EX-1-L1-1": None,
+"""TODO-6 자기 판정 기록 틀. 손 계산 기준값과 L1 풀이 결과를 기록하라."""
+RECORD = {
+    "hand_calc": {"dot": None, "angle_deg": None, "cross": None, "projection": None},
+    "exercise_L1": {},   # 문항 ID -> 내 답
+    "judgement": "",     # allclose 판정 근거
 }
