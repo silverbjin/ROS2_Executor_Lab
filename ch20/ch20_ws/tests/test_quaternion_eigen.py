@@ -25,6 +25,8 @@ from quaternion import (nlerp, quat_conjugate, quat_from_axis_angle,
                         quat_to_ros2_xyzw, rotate_vector, slerp)
 from rotation import rot_y, rot_z
 
+# --- 공용 앵커 값 ((w,x,y,z) 규약) ---
+
 S = math.sqrt(2) / 2
 Q0 = np.array([1., 0, 0, 0])
 Q_Z90 = np.array([S, 0, 0, S])
@@ -38,6 +40,8 @@ def angle_deg(q):
     return math.degrees(2 * math.acos(min(1.0, abs(q[0])
                                            / np.linalg.norm(q))))
 
+
+# --- 인코딩·성분 순서 (TODO-1) ---
 
 @pytest.mark.parametrize("axis,deg,expected", [
     ([0, 0, 2], 90, Q_Z90),          # 비단위 축 정규화
@@ -53,6 +57,8 @@ def test_ros2_order_roundtrip():
     assert np.allclose(quat_to_ros2_xyzw(Q_Z90), [0, 0, S, S], atol=1e-9)
     assert np.allclose(quat_from_ros2_xyzw([0, 0, S, S]), Q_Z90, atol=1e-9)
 
+
+# --- 합성 순서·회전·이중 피복·역원 (TODO-2~3) ---
 
 @pytest.mark.parametrize("p,q,expected", [
     (Q_X90, Q_Z90, [0.5, 0.5, -0.5, 0.5]),   # q_x90⊗q_z90: z 먼저
@@ -81,6 +87,8 @@ def test_inverse_nonunit():
                        atol=1e-9)
 
 
+# --- SLERP·NLERP 비대칭·부호·폴백 (TODO-3) ---
+
 def test_slerp_asymmetric_quarter():
     # t=0.5 대칭점으로는 SLERP·NLERP를 구분할 수 없다
     assert abs(angle_deg(slerp(Q0, Q_Z90, 0.25)) - 22.5) <= 1e-9
@@ -99,6 +107,8 @@ def test_nlerp_asymmetric_gap():
     assert abs(angle_deg(nlerp(Q0, Q_Z90, 0.25)) - 21.60) <= 0.01
     assert abs(angle_deg(nlerp(Q0, Q_Z90, 0.5)) - 45.0) <= 1e-9
 
+
+# --- 고유값 집합·대각화·ODE·스펙트럼 (TODO-4) ---
 
 def test_eigen_set_and_residual():
     vals = np.linalg.eigvals(A)
@@ -125,6 +135,8 @@ def test_spectral_check_sign():
     assert spectral_check([[5., 2], [2, 2]]) == "positive_definite"
     assert spectral_check([[0., 1], [1, 0]]) == "indefinite"
 
+
+# --- 축-각 복원·부호 쌍·θ 경계 (TODO-5) ---
 
 @pytest.mark.parametrize("R,axis,deg", [
     (RZ90, [0, 0, 1], 90),
@@ -164,6 +176,8 @@ def test_quaternion_from_axis_angle_anchor():
     assert np.allclose(quaternion_from_axis_angle([0, 0, 0], 0.0), Q0,
                        atol=1e-9)
 
+
+# --- 입력 계약: 위반은 ValueError ---
 
 BAD_INPUTS = [
     ("zero_axis", lambda: quat_from_axis_angle([0, 0, 0], 1.0)),

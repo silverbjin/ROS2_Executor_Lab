@@ -30,6 +30,9 @@ from transform import inv_T, make_T, naive_gauss
 H = math.pi / 2
 
 
+# --- 기준 변환·체인 앵커 ----------------------------------------------------
+
+
 def t_a():
     return make_T(rot_z(H), (1, 0, 0))
 
@@ -47,7 +50,10 @@ TRANSFORMS = [
 
 
 def _block(R, t):
-    T = np.eye(4); T[:3, :3] = R; T[:3, 3] = t; return T
+    T = np.eye(4)
+    T[:3, :3] = R
+    T[:3, 3] = t
+    return T
 
 
 T_BL = _block(rot_z(math.radians(30)), (0, 0, 0.4))
@@ -55,6 +61,8 @@ T_LC = _block(rot_y(math.radians(20)), (0.1, 0, 0.2))
 P_CAM = np.array([2., 0.4, 0.5])
 P_BASE = np.array([1.66229697, 1.42160782, 0.38580602])
 
+
+# --- 점·방향 앵커와 합성 순서 -----------------------------------------------
 
 def test_point_anchor():
     assert np.allclose(t_a() @ [1, 0, 0, 1], [1, 1, 0, 1], atol=1e-9)
@@ -66,7 +74,8 @@ def test_direction_anchor():
 
 
 def test_composition_order_matters():
-    left = t_a() @ t_t(); right = t_t() @ t_a()
+    left = t_a() @ t_t()
+    right = t_t() @ t_a()
     assert np.allclose(left[:3, 3], [-1, 0, 0], atol=1e-9)
     assert np.allclose(right[:3, 3], [1, 2, 0], atol=1e-9)
     assert abs(np.linalg.norm(left - right) - 2.828) <= 0.001
@@ -75,7 +84,8 @@ def test_composition_order_matters():
 
 @pytest.mark.parametrize("name,make", TRANSFORMS, ids=[n for n, _ in TRANSFORMS])
 def test_roundtrip_point(name, make):
-    T = make(); p = np.array([1., 2, 3, 1])
+    T = make()
+    p = np.array([1., 2, 3, 1])
     assert np.allclose(inv_T(T) @ (T @ p), p, atol=1e-9)
 
 
@@ -97,6 +107,8 @@ def test_reflection_accepted():
     assert np.allclose(inv_T(T) @ T, np.eye(4), atol=1e-9)
 
 
+# --- 입력 계약 --------------------------------------------------------------
+
 BAD_INPUTS = [
     ("scale_R", lambda: make_T(2 * np.eye(3), (0, 0, 0))),
     ("shear_R", lambda: make_T([[1., 0.5, 0], [0, 1, 0], [0, 0, 1]], (0, 0, 0))),
@@ -113,6 +125,8 @@ def test_input_contract(name, call):
     with pytest.raises(ValueError):
         call()
 
+
+# --- 좌표 체인 --------------------------------------------------------------
 
 def test_chain_anchor():
     T = compose_chain(T_BL, T_LC)
@@ -155,6 +169,8 @@ def test_chain_input_contract(fn):
     with pytest.raises(ValueError):
         fn()
 
+
+# --- 가우스 소거 피벗팅 ------------------------------------------------------
 
 def test_naive_gauss_pivoting():
     # 피벗 0은 ValueError, 부분 피벗팅 해 (1,1)

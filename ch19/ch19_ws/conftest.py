@@ -4,4 +4,5 @@
 import os
 import sys
 
+# src/를 import 경로 맨 앞에 고정한다
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src"))
