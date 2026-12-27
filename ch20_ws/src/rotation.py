@@ -10,6 +10,8 @@ import math
 import numpy as np
 
 
+# --- 각도 입력 검증 (완성본 제공) ---
+
 def _angle(theta, name="theta"):
     if isinstance(theta, bool) or isinstance(theta, (str, bytes, complex)):
         raise TypeError(f"{name}은 스칼라 실수(라디안)여야 한다")
@@ -24,19 +26,24 @@ def _angle(theta, name="theta"):
     return t
 
 
+# --- 축별 회전 행렬 (완성본 제공) ---
+
 def rot_x(theta):
     """x축 능동 회전. Rx(90도) e_y = e_z."""
-    t = _angle(theta); c, s = math.cos(t), math.sin(t)
+    t = _angle(theta)
+    c, s = math.cos(t), math.sin(t)
     return np.array([[1., 0, 0], [0, c, -s], [0, s, c]])
 
 
 def rot_y(theta):
     """y축 능동 회전. Ry(90도) e_z = e_x, Ry(90도) e_x = -e_z."""
-    t = _angle(theta); c, s = math.cos(t), math.sin(t)
+    t = _angle(theta)
+    c, s = math.cos(t), math.sin(t)
     return np.array([[c, 0, s], [0, 1., 0], [-s, 0, c]])
 
 
 def rot_z(theta):
     """z축 능동 회전. Rz(90도) e_x = e_y."""
-    t = _angle(theta); c, s = math.cos(t), math.sin(t)
+    t = _angle(theta)
+    c, s = math.cos(t), math.sin(t)
     return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
