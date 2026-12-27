@@ -1,10 +1,12 @@
 # ROS 2 Executor Lab — 학생 실습 및 공개 CI
 Ch09 V2 (R11 소스 / R12 초심자 가이드) · Ubuntu 24.04 WSL2 / ROS 2 Jazzy / Gazebo Harmonic / TurtleBot3 Waffle Pi. 교육용 시뮬레이션 전용.
 
-## ROS 2 Jazzy 강의록 통합 인덱스 (CH13~CH16)
+## 강의록 통합 인덱스 (CH13~CH20)
 
 소스·문서는 이 저장소 main, PPTX·ZIP 바이너리는 GitHub Releases 자산으로 배포한다.
 GitHub 자동 생성 Source code (zip)/(tar.gz)는 배포 파일이 아니다.
+
+### ROS 2 Jazzy 모듈 (CH13~CH16, v3)
 
 | 챕터 | 주제 | 학생 배포 | 실습 코드 | CI 검수 증거 |
 |---|---|---|---|---|
@@ -13,9 +15,23 @@ GitHub 자동 생성 Source code (zip)/(tar.gz)는 배포 파일이 아니다.
 | CH15 | Lifecycle·Composition과 빌드·실행 + 선택 심화(자율학습형) | [ch15-v3](https://github.com/silverbjin/ROS2_Executor_Lab/releases/tag/ch15-v3) | Python + C++ 본편·심화 (`ch15/`·`ch15_adv/`·`ch15_cpp/`·`ch15_adv_cpp/`) | 심화 #36 PASS+HOLD 1, deb #56 PASS, C++판 #74 전 항목 PASS+HOLD 1 |
 | CH16 | 디버깅·시각화·테스트(RViz2·rqt·rosbag, pytest·gtest) + 선택 심화(자율학습형) | [ch16-v3](https://github.com/silverbjin/ROS2_Executor_Lab/releases/tag/ch16-v3) | Python + C++ 본편·심화 (`ch16/`·`ch16_adv/`·`ch16_cpp/`·`ch16_adv_cpp/`) | 본편 #43 PASS+HOLD 1, 심화 #50 16 PASS, C++판 #69 19 PASS |
 
-이전 릴리스(ch13-v1·v2, ch14-v1·v2, ch15-v1·v2, ch16-v1·v2)는 이력으로 유지된다.
-모든 챕터는 초급·중급·고급(선택 심화) 실습 패키지를 갖추며, 고급 심화는 실무 적용 사례 중심으로 설계한다.
+CH13~CH16 모든 챕터는 초급·중급·고급(선택 심화) 실습 패키지를 갖추며, 고급 심화는 실무 적용 사례 중심으로 설계한다.
 심화 통과 기준: 총점 70점 이상, 회귀 검증 항목이 배점 절반 미만이면 총점과 무관하게 재수행, 본편 무가산.
+
+### 선형대수·3D 좌표 변환 모듈 통합판 (CH17~CH20, v2)
+
+원본 CH17~CH24 여덟 챕터를 네 챕터로 통합했다. 챕터당 전체 360분(강의 150분 + 실습 210분, 슬라이드 40장), 손 계산 → 구현 → 경계 → 판정·재현 순서, 난이도별 연습문제 30문항(문제+힌트) + 자율학습 부록, 워크북 2양식. 실습은 Starter(TODO 스텁)·출력 제거 노트북·워크스페이스를 병행한다(CH18~CH20은 pytest 제공 테스트 포함).
+
+| 챕터 | 주제 (통합 원본) | 학생 배포 | 실습 코드 | CI 검수 증거 |
+|---|---|---|---|---|
+| CH17 | 벡터·행렬 연산과 내적·외적 (CH17+CH21) | [ch17-v2](https://github.com/silverbjin/ROS2_Executor_Lab/releases/tag/ch17-v2) | Python/NumPy (`ch17/`, `ch17_ws`·노트북) | CI #106 전 항목 PASS |
+| CH18 | 회전 행렬과 오일러 각 (CH18+CH22, ZYX 규약) | [ch18-v2](https://github.com/silverbjin/ROS2_Executor_Lab/releases/tag/ch18-v2) | Python/NumPy (`ch18/`, `ch18_ws`·노트북·pytest) | CI #108 전 항목 PASS |
+| CH19 | 동차 좌표 변환 4×4(SE(3))와 좌표 체인 (CH19+CH23+CH24 앞부분) | [ch19-v2](https://github.com/silverbjin/ROS2_Executor_Lab/releases/tag/ch19-v2) | Python/NumPy (`ch19/`, `ch19_ws`·노트북·pytest) | CI #110 전 항목 PASS |
+| CH20 | 쿼터니언과 SLERP 보간, 그리고 고유값 문제 (CH20+CH24 뒷부분) | [ch20-v2](https://github.com/silverbjin/ROS2_Executor_Lab/releases/tag/ch20-v2) | Python/NumPy (`ch20/`, `ch20_ws`·노트북·pytest) | CI #112 전 항목 PASS |
+
+CH21~CH24는 통합 안내로 대체됐다: [CH21](ch21/README.md)→CH17 통합판, [CH22](ch22/README.md)→CH18 통합판, [CH23](ch23/README.md)→CH19 통합판, [CH24](ch24/README.md)→앞부분 CH19 통합판·뒷부분 CH20 통합판.
+
+이전 릴리스(ch13-v1·v2, ch14-v1·v2, ch15-v1·v2, ch16-v1·v2, ch17-v1~ch24-v1)는 이력으로 유지된다.
 
 
 ## Ch10 Topic 통신 — P08-R02 / P09-R01
