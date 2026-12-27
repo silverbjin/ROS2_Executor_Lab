@@ -14,6 +14,8 @@ import math
 import numpy as np
 
 
+# --- 입력 검증 헬퍼 (완성본 제공, 수정 불필요) ---
+
 def _as_float_array(M, name):
     try:
         A = np.array(M, dtype=float)
@@ -58,6 +60,7 @@ def _validate_axis_theta(axis, theta):
     return axis, theta
 
 
+# --- TODO-5: 축-각 복원·쿼터니언 생성 ---
 
 def axis_angle_from_rotation(R, orth_atol=1e-8):
     """TODO-5: 회전 R에서 (axis, theta) 복원. theta 라디안 [0,pi].
@@ -65,12 +68,22 @@ def axis_angle_from_rotation(R, orth_atol=1e-8):
     회전 검증(직교성+det=+1)은 헬퍼가 수행한다. theta<1e-8이면
     축 미정의 (0,0,0), 부호는 반대칭 부분으로 확정하고
     theta=180도 근처에서는 부호 임의 허용이다.
+    힌트: 각도는 tr R = 1+2cosθ에서 구하고(클립 필수), 축은
+    고유값 1에 대응하는 고유벡터에서 얻은 뒤 반대칭 부분
+    R-R^T의 방향과 맞춰 부호를 확정한다.
+    관련 슬라이드: S-21(축 복원), S-22(tr로 각도 복원),
+    S-37(축-각 복원 안내).
     """
     _validate_rotation(R, orth_atol)
     raise NotImplementedError("TODO-5 axis_angle_from_rotation")
 
 
 def quaternion_from_axis_angle(axis, theta):
-    """TODO-5: 축-각에서 쿼터니언 (w,x,y,z). theta=0이면 (1,0,0,0)."""
+    """TODO-5: 축-각에서 쿼터니언 (w,x,y,z). theta=0이면 (1,0,0,0).
+
+    힌트: TODO-1 인코딩과 같은 반각 구조다. 축을 정규화해
+    스칼라부 cos(θ/2), 벡터부 단위축·sin(θ/2)로 조립한다.
+    관련 슬라이드: S-05(인코딩), S-37(쿼터니언 생성).
+    """
     _validate_axis_theta(axis, theta)
     raise NotImplementedError("TODO-5 quaternion_from_axis_angle")

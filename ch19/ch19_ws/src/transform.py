@@ -11,7 +11,10 @@ inv_T 공식 [R^T, -R^T t]의 전제는 "회전"이 아닌 "직교"다
 import numpy as np
 
 
+# --- 입력 검증 헬퍼 (제공됨, 수정 불필요) ----------------------------------
+
 def _as_float_array(M, name):
+    """실수 배열로 변환하고 유한성을 검사한다."""
     try:
         A = np.array(M, dtype=float)
     except (TypeError, ValueError) as e:
@@ -22,6 +25,7 @@ def _as_float_array(M, name):
 
 
 def _check_orth(R, orth_atol, name="R"):
+    """||R R^T - I||가 orth_atol 이하인지 검사한다."""
     err = float(np.linalg.norm(R @ R.T - np.eye(3)))
     if err > orth_atol:
         raise ValueError(
@@ -30,7 +34,9 @@ def _check_orth(R, orth_atol, name="R"):
 
 
 def _validate_make_T(R, t, orth_atol):
-    R = _as_float_array(R, "R"); t = _as_float_array(t, "t")
+    """make_T 입력(R·t shape, 유한성, 직교성)을 검증한다."""
+    R = _as_float_array(R, "R")
+    t = _as_float_array(t, "t")
     if R.shape != (3, 3):
         raise ValueError(f"R shape는 (3,3)이어야 한다: {R.shape}")
     if t.shape != (3,):
@@ -40,6 +46,7 @@ def _validate_make_T(R, t, orth_atol):
 
 
 def _validate_inv_T(T, orth_atol):
+    """inv_T 입력(shape, 유한성, 마지막 행, R 블록 직교성)을 검증한다."""
     T = _as_float_array(T, "T")
     if T.shape != (4, 4):
         raise ValueError(f"T shape는 (4,4)이어야 한다: {T.shape}")
@@ -50,8 +57,10 @@ def _validate_inv_T(T, orth_atol):
 
 
 def _validate_gauss(A, b):
+    """naive_gauss 입력을 검증하고 dtype 보존 규칙을 적용한다."""
     try:
-        A = np.array(A); b = np.array(b)
+        A = np.array(A)
+        b = np.array(b)
     except (TypeError, ValueError) as e:
         raise ValueError("A·b는 실수 배열이어야 한다") from e
     if A.ndim != 2 or A.shape[0] != A.shape[1]:
@@ -60,6 +69,7 @@ def _validate_gauss(A, b):
         raise ValueError(f"b shape는 (n,)이어야 한다: {b.shape}")
     if not (np.all(np.isfinite(A.astype(float))) and np.all(np.isfinite(b.astype(float)))):
         raise ValueError("A·b에 유한하지 않은 값이 있다")
+
     # dtype 보존: float32 입력은 float32 소거, 정수는 float64 승격
     dtype = np.result_type(A.dtype, b.dtype, np.float32)
     if dtype == np.float16:
@@ -67,11 +77,17 @@ def _validate_gauss(A, b):
     return A.astype(dtype), b.astype(dtype), dtype
 
 
+# --- TODO: 동차변환 만들기·역변환·가우스 소거 ------------------------------
+
 def make_T(R, t, orth_atol=1e-8):
     """TODO-1: [R t; 0 0 0 1] 4x4 동차변환을 만든다.
 
     R shape (3,3)·t shape (3,)·유한성·직교성(orth_atol) 검증은
     헬퍼가 수행한다. det=+1을 요구하지 않는다(반사 허용).
+
+    힌트: 단위행렬에서 시작해 R 블록과 t 열을 제자리에 넣으면
+    마지막 행 [0 0 0 1]이 그대로 유지된다.
+    관련 슬라이드: S-05(SE(3) 블록 구조), S-07(점 변환).
     """
     R, t = _validate_make_T(R, t, orth_atol)
     raise NotImplementedError("TODO-1 make_T")
@@ -83,6 +99,10 @@ def inv_T(T, orth_atol=1e-8):
     T shape (4,4)·유한성·마지막 행·R 블록 직교성 검증은 헬퍼가
     수행한다. 전제는 직교이며, 근거는 속도가 아니라 구조 보존·
     직교 전제 수치 안정성이다.
+
+    힌트: T에서 R 블록과 t 열을 꺼내 공식대로 블록을 조립한다.
+    일반 역행렬(np.linalg.inv)에 기대지 않는다.
+    관련 슬라이드: S-10(역변환 유도), S-35(inv_T 근거).
     """
     T = _validate_inv_T(T, orth_atol)
     raise NotImplementedError("TODO-2 inv_T")
@@ -94,6 +114,12 @@ def naive_gauss(A, b, use_pivot=False):
     dtype 보존(float32 입력은 float32 소거), 피벗이 정확히 0이면
     ValueError(NaN 반환 금지). use_pivot=True는 부분 피벗팅
     (각 단계 열 절댓값 최대 행 교환)이다.
+
+    힌트: 첨가행렬 [A|b]를 만들어 전진 소거로 위삼각 형태로
+    바꾼 뒤, 마지막 행부터 후방 대입한다. 연산마다 dtype을
+    유지해야 float32 오차 재현이 깨지지 않는다.
+    관련 슬라이드: S-17(가우스 소거), S-18(후방 대입),
+    S-20(부분 피벗팅), S-36(작은 피벗 실습).
     """
     A, b, dtype = _validate_gauss(A, b)
     raise NotImplementedError("TODO-3 naive_gauss")

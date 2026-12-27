@@ -1,9 +1,11 @@
 """CH21 skew 재사용분 (src/vectors.py).
 
-통합 1 완성본에서 로드리게스 TODO-7(선택)이 재사용하는 반대칭 행렬(skew)만 동봉한 파일로
-제공한다. CH21 모듈 전체·완성 솔루션은 포함하지 않는다.
+통합 1 완성본에서 로드리게스 TODO-7(선택)이 재사용하는 반대칭
+행렬(skew)만 동봉한 파일로 제공한다. CH21 모듈 전체·완성
+솔루션은 포함하지 않는다.
 경계 계약: 입력 shape (3,)·유한값 검증, 위반 시 ValueError.
 판정은 ==가 아니라 np.allclose를 쓴다: skew(a) @ b 와 a x b 대조.
+관련 슬라이드: S-37(모듈·선택 경로, 로드리게스 도식 FIG-12).
 """
 import numpy as np
 
@@ -23,4 +25,6 @@ def _vec(v, name="v"):
 def skew(a):
     """반대칭 행렬 [a]x. skew(a) @ b == a x b (판정은 allclose)."""
     x, y, z = _vec(a, "a")
-    return np.array([[0.0, -z, y], [z, 0.0, -x], [-y, x, 0.0]])
+    return np.array([[0.0, -z, y],
+                     [z, 0.0, -x],
+                     [-y, x, 0.0]])
