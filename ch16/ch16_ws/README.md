@@ -16,3 +16,14 @@ ros2 launch ch16_basic demo.launch.py
 
 TODO-1~5는 각 파일 주석과 실습 가이드를 따른다. RViz2·rqt 화면 표시는
 현장 검증 항목이며 자동 판정에 쓰지 않는다.
+
+## TODO 안내 (힌트·관련 슬라이드)
+
+각 TODO의 기본 힌트와 관련 슬라이드 위치는 해당 파일 주석에 함께 적혀
+있다. AI튜터 활용법은 워크스페이스 루트의 `AI튜터_활용안내.md`를 따른다.
+
+- TODO-1 `marker_publisher` — 본편 S-14·S-15·S-31
+- TODO-2 `student_exercise`·`fault_node` — 본편 S-17·S-32
+- TODO-3 `student_exercise`·`ch16_safety_cpp/safety.hpp` — 본편 S-19·S-24
+- TODO-4 `test_exercise`·`ch16_safety_cpp/test_safety.cpp` — 본편 S-10·S-19·S-24
+- TODO-5 `test_integration.py` (심화, launch_testing) — 본편 S-10·S-35

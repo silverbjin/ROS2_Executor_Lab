@@ -6,6 +6,8 @@ frame_id "map", scale > 0, alpha > 0, a sensible lifetime.
 Parameters exist so each display condition can be injected one at a
 time for experiment E-02.
 """
+# 힌트(TODO-1): 화면 표시 문제와 발행 문제를 먼저 분리하라. 토픽으로 나가는 필드를 직접 확인하고, 표시 조건을 한 번에 하나씩만 바꿔 어느 기본값이 표시를 막는지 좁혀 가라.
+# 관련 슬라이드: 본편 S-14 「Marker 발행 — 계산 결과를 토픽으로 내보냅니다」, S-15 「마커가 안 보이는 조건 다섯 가지」, S-31 「마커가 안 보일 때 — 조건 순서로 좁힙니다」
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
