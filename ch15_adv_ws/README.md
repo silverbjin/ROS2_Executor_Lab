@@ -29,6 +29,8 @@ ros2 launch ch15_adv_perf perf_composed.launch.py size_bytes:=2000000 count:=100
 ```
 
 Docker 이미지 빌드·deb 생성은 CI 컨테이너 제약으로 의존성 점검
-수준까지만 다룬다(HOLD). Starter TODO는 각 패키지
-`student_exercise.py`에 있다. 완성본(Solution)은 강사용 자료에만
+수준까지만 다룬다(HOLD). Starter TODO(TODO-A1~A10)는 각 패키지
+`student_exercise.py`에 있으며, TODO마다 기본 힌트와 관련 심화
+슬라이드 위치(ADV-S03~ADV-S11)를 주석으로 적어 두었다.
+AI 튜터 활용법은 워크스페이스 루트의 `AI튜터_활용안내.md`를 참조하라. 완성본(Solution)은 강사용 자료에만
 있으며 이 워크스페이스에 포함되지 않는다.
