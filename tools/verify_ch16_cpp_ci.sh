@@ -142,7 +142,7 @@ else
 fi
 
 note "summary failed=$failed"
-echo "::notice::CH16 CPP CI $(grep -c '^PASS' "$RUN/summary.txt") PASS, $(grep -c '^FAIL' "$RUN/summary.txt") FAIL, $(grep -c '^HOLD' "$RUN/summary.txt") HOLD"
+echo "::notice::CH16 CPP CI $(grep -c '^PASS' "$RUN/summary.txt") PASS, $(grep -c '^FAIL' "$RUN/summary.txt") FAIL, $(grep -c '^HOLD' "$RUN/summary.txt") HOLD | $(grep '^FAIL' "$RUN/summary.txt" | tr '\n' ';')"
 cat "$RUN/summary.txt"
 exit $failed
 
