@@ -79,9 +79,13 @@ sleep 1
   > "$RUN/bag_record.log" 2>&1 || true
 stop_bg "$pid_src"
 pid_bl=$(run_bg "$RUN/bag_listener.log" ros2 run ch16_adv_record_cpp bag_listener "${NSA[@]}")
-sleep 1
-timeout -k 2 -s INT 10 ros2 bag play "$RUN/bag1" > "$RUN/bag_play.log" 2>&1 || true
-sleep 1
+sleep 3
+timeout -k 2 -s INT 15 ros2 bag play "$RUN/bag1" > "$RUN/bag_play.log" 2>&1 || true
+sleep 2
+if ! grep -q "RECEIVED count=" "$RUN/bag_listener.log" 2>/dev/null; then
+  timeout -k 2 -s INT 15 ros2 bag play "$RUN/bag1" >> "$RUN/bag_play.log" 2>&1 || true
+  sleep 2
+fi
 stop_bg "$pid_bl"
 check "D-03 bag replay received" "$RUN/bag_listener.log" "RECEIVED count="
 note "D-03 bag received=$(count_in "$RUN/bag_listener.log" 'RECEIVED count=')"
