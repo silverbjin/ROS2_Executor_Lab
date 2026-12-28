@@ -246,3 +246,5 @@ for f in check_main.log build_main.log check_adv.log build_adv.log; do
 done
 if (( failed )); then note "CI HOLD: $RUN"; exit 1; fi
 note "CI PASS: $RUN"
+
+# R2 reverify rerun 2026-12-28 (timing flake check)
