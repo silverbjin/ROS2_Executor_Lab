@@ -20,3 +20,7 @@ ros2 run ch15_basic_cpp lifecycle_talker
 
 launch 파일은 C++판에서도 Python으로 쓴다(launch 시스템 자체가
 Python 기반). 달라지는 것은 package 이름뿐이다.
+
+과제 TODO는 `src/ch15_basic_cpp/launch/exercise.launch.py`에 있으며,
+기본 힌트와 관련 슬라이드 위치(S-15~S-17)를 주석으로 적어 두었다.
+AI 튜터 활용법은 워크스페이스 루트의 `AI튜터_활용안내.md`를 참조하라.
