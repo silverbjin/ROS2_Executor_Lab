@@ -8,6 +8,8 @@ left (REQ-13/14). With false the exception propagates so students can
 observe the actual executor behaviour (E-04/F-04).
 TODO-2 (student): reimplement the handled path in student_exercise.py.
 """
+# 힌트(TODO-2): 예외가 났을 때 안전 동작과 기록 중 무엇이 먼저여야 하는지, 그리고 예외를 어디까지 좁게 잡아야 콜백 밖으로 번지지 않는지 순서로 생각하라.
+# 관련 슬라이드: 본편 S-17 「콜백 예외는 어디까지 번질까요?」, S-32 「재생 무수신과 노드 사망 — 조건을 나눠 봅니다」
 import os
 import sys
 import time

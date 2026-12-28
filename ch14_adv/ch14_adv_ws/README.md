@@ -28,5 +28,8 @@ ros2 run ch14_adv_robot standard_check
 python3 tools/preview.py     # 오차 예측 손계산 기준값
 ```
 
-Starter TODO는 각 패키지 `student_exercise.py`에 있다. 완성본(Solution)은
-강사용 자료에만 있으며 이 워크스페이스에 포함되지 않는다.
+Starter TODO-A1~A10은 각 패키지 `student_exercise.py`에 있다. 각 TODO 옆
+주석에 기본 힌트(방향만)와 관련 심화 슬라이드(ADV-Sxx) 위치를 적어
+두었다. 막히면 워크스페이스 루트의 `AI튜터_활용안내.md`를 AI 챗봇에
+붙여넣고 힌트 2회를 거쳐 학습하라. 완성본(Solution)은 강사용 자료에만
+있으며 이 워크스페이스에 포함되지 않는다.

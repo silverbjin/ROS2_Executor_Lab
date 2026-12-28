@@ -27,5 +27,8 @@ ros2 run ch13_adv_ops review_check --variant risky
 ```
 
 네트워크 손실·지연은 실제망이 아닌 `loss_proxy`의 애플리케이션 계층
-주입으로 재현한다. Starter TODO는 각 패키지 `student_exercise.py`에 있다.
-완성본(Solution)은 강사용 자료에만 있으며 이 워크스페이스에 포함되지 않는다.
+주입으로 재현한다. Starter TODO는 각 패키지 `student_exercise.py`에 있으며,
+TODO별 기본 힌트와 관련 슬라이드 위치(심화 ADV-S03~S11, 본편 S-xx)가
+같은 파일의 주석에 함께 있다. AI 튜터로 학습할 때는 동봉된
+`AI튜터_활용안내.md`를 사용한다. 완성본(Solution)은 강사용 자료에만
+있으며 이 워크스페이스에 포함되지 않는다.
