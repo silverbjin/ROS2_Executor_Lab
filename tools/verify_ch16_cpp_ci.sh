@@ -145,3 +145,5 @@ note "summary failed=$failed"
 echo "::notice::CH16 CPP CI $(grep -c '^PASS' "$RUN/summary.txt") PASS, $(grep -c '^FAIL' "$RUN/summary.txt") FAIL, $(grep -c '^HOLD' "$RUN/summary.txt") HOLD"
 cat "$RUN/summary.txt"
 exit $failed
+
+# R2 reverify rerun 2026-12-28 (timing flake check)
