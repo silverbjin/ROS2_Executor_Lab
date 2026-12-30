@@ -1,7 +1,8 @@
 # CH20 통합 실습 워크스페이스 (Starter)
 
 통합 4 = CH20 이론 + CH24 뒷부분(축 복원·쿼터니언 생성).
-전체 360분(강의 150분+실습 210분). 표기: 쿼터니언
+전체 420분(강의 210분+실습 210분), 슬라이드 55장
+(개념 다리 N-01~N-13 포함). 표기: 쿼터니언
 (w,x,y,z) 고정, ROS2·scipy 순서는 (x,y,z,w)이며 변환
 지점마다 명시한다. 합성 q2⊗q1이 R2R1에 대응한다(오른쪽
 먼저 적용). 손 계산 먼저, NumPy 검산은 그 다음이다.
@@ -21,6 +22,9 @@
   계약 7), `tests/test_quaternion_eigen_student.py`는 TODO-6
   작성 틀(skip 2개, skip은 PASS가 아니다). eig 순서·고유벡터
   부호는 집합·잔차로 판정한다.
+- 선택 시각화 노트북 `notebooks/20_visual_simulation.ipynb`는
+  개념 확인용이며 판정·평가에서 제외한다. Matplotlib가 없으면
+  수치 표로 폴백한다.
 - 노트북 `notebooks/20_quaternion_eigen.ipynb`는 출력 제거
   Starter이다. TODO 셀 placeholder를 완성하고 주석 assert를
   풀어 판정한다. scipy 셀은 해설 한정·선택·평가 제외이며
