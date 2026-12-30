@@ -72,7 +72,7 @@ def axis_angle_from_rotation(R, orth_atol=1e-8):
     고유값 1에 대응하는 고유벡터에서 얻은 뒤 반대칭 부분
     R-R^T의 방향과 맞춰 부호를 확정한다.
     관련 슬라이드: S-21(축 복원), S-22(tr로 각도 복원),
-    S-37(축-각 복원 안내).
+    N-10(복소 쌍·축), N-11(복원 경계), S-37A/B(축-각 복원 안내).
     """
     _validate_rotation(R, orth_atol)
     raise NotImplementedError("TODO-5 axis_angle_from_rotation")
@@ -83,7 +83,7 @@ def quaternion_from_axis_angle(axis, theta):
 
     힌트: TODO-1 인코딩과 같은 반각 구조다. 축을 정규화해
     스칼라부 cos(θ/2), 벡터부 단위축·sin(θ/2)로 조립한다.
-    관련 슬라이드: S-05(인코딩), S-37(쿼터니언 생성).
+    관련 슬라이드: S-05(인코딩), N-02(반각), N-11(복원 경계), S-37A/B(쿼터니언 생성).
     """
     _validate_axis_theta(axis, theta)
     raise NotImplementedError("TODO-5 quaternion_from_axis_angle")

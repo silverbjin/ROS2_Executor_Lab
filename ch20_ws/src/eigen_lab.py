@@ -42,7 +42,7 @@ def eigen_residual(A, lam, v):
 
     힌트: Av와 λv의 차이 벡터의 노름을 돌려준다. λ는 복소수일
     수 있으니 실수로 강제 변환하지 않는다.
-    관련 슬라이드: S-17~S-19(고유값·검산), S-35(잔차 판정).
+    관련 슬라이드: S-17~S-19(고유값·검산), N-09(반복 적용), S-35(잔차 판정).
     """
     A = _validate_square(A)
     v = _as_float_array(v, "v")
@@ -58,7 +58,7 @@ def is_diagonalizable(eigenspace_dims, n):
 
     힌트: 검증이 끝난 차원들의 합과 n을 비교한다. 고유값이
     중복돼도 차원 합이 n이면 대각화 가능하다(단위행렬).
-    관련 슬라이드: S-23(대각화 조건), S-26(불가 반례), S-35.
+    관련 슬라이드: S-23(대각화 조건), S-26(불가 반례), N-12(모드 분리), S-35.
     """
     dims = list(eigenspace_dims)
     if any(not isinstance(d, (int, np.integer)) or isinstance(d, bool)
@@ -75,7 +75,7 @@ def ode_stability(eigenvalues):
     힌트: 실수부가 양수인 고유값이 하나라도 있으면 unstable,
     전부 음수면 asymptotically_stable, 그 외(0 경계 포함)는
     marginal이다. 수치 오차 허용 폭을 두고 부호를 본다.
-    관련 슬라이드: S-25(ODE와 안정성), S-35.
+    관련 슬라이드: S-25(ODE와 안정성), N-12(모드 분리), S-35.
     """
     if not list(eigenvalues):
         raise ValueError("고유값 목록이 비어 있다")
@@ -87,7 +87,7 @@ def spectral_check(A):
 
     힌트: 대칭행렬 전용 고유값 계산(eigvalsh)으로 부호를 모아
     양·음·0의 존재 조합으로 다섯 분류 중 하나를 고른다.
-    관련 슬라이드: S-27(스펙트럼 정리·부호성), S-35~S-36.
+    관련 슬라이드: S-27A/B(스펙트럼·PCA 전제), N-13(스펙트럼·PCA·SVD), S-35~S-36.
     """
     _validate_symmetric(A)
     raise NotImplementedError("TODO-4 spectral_check")
