@@ -4,7 +4,7 @@
 - 양식 근거: AI_NATIVE_LECTURE_GUIDELINE_R01 §13 워크북 양식.
   2026-12-24 Bae 지침 변경으로 AI 협업 미션은 제외하므로
   Evidence Workbook과 Achievement & Learning Log 2양식만 구성한다.
-- 사용 구간: 전체 360분 — 강의 A01~A06 150분, 실습 B01~B07
+- 사용 구간: 전체 420분 — 강의 A01~A06 210분, 실습 B01~B07
   210분 (통합설계 §4.3)
 - 규칙: 예상값·가설은 힌트·검산을 보기 전에 먼저 기록한다
   (Zone A). 손 계산 과정을 지우지 않고 남긴다. FAIL/HOLD/

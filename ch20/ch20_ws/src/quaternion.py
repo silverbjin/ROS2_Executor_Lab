@@ -76,7 +76,7 @@ def quat_from_axis_angle(axis, theta):
     영벡터 축이면 ValueError. 검증은 헬퍼가 수행한다.
     힌트: 축을 먼저 단위벡터로 만들고, 스칼라부는 반각의
     cos, 벡터부는 단위축에 반각의 sin을 곱한 값이다.
-    관련 슬라이드: S-05(인코딩 손 계산), S-29(구현 안내).
+    관련 슬라이드: S-05(인코딩 손 계산), N-02(반각), S-29(구현 안내).
     """
     axis = _validate_axis(axis)
     theta = _validate_angle(theta)
@@ -89,7 +89,7 @@ def quat_to_ros2_xyzw(q_wxyz):
     """TODO-1: (w,x,y,z) -> ROS2·scipy (x,y,z,w) 순서 변환.
 
     힌트: 값은 그대로 두고 성분 순서만 바꾼다. w가 맨 뒤로 간다.
-    관련 슬라이드: S-03(순서 규약), S-31(ROS2 대응 변환).
+    관련 슬라이드: S-03(순서 규약), N-01(표현 선택), N-02(반각), S-31(ROS2 대응 변환).
     """
     _validate_quat(q_wxyz)
     raise NotImplementedError("TODO-1 quat_to_ros2_xyzw")
@@ -99,7 +99,7 @@ def quat_from_ros2_xyzw(q_xyzw):
     """TODO-1: ROS2·scipy (x,y,z,w) -> (w,x,y,z) 순서 변환.
 
     힌트: 위 변환의 역방향이다. 맨 뒤의 w를 맨 앞으로 가져온다.
-    관련 슬라이드: S-09(규약 고정·ROS2 대응), S-31.
+    관련 슬라이드: S-09(규약 고정·ROS2 대응), N-01(표현 선택), S-31.
     """
     q = _as_float_array(q_xyzw, "q_xyzw")
     if q.shape != (4,):
@@ -115,7 +115,7 @@ def quat_multiply_wxyz(p, q):
     힌트: 두 쿼터니언을 스칼라부·벡터부로 나눠 곱 공식을
     성분별로 전개한다. 교환법칙이 성립하지 않으니 p·q 순서를
     바꾸지 않는다.
-    관련 슬라이드: S-06(곱·켤레), S-07(합성 순서), S-30(판정).
+    관련 슬라이드: S-06(곱·켤레), S-07(합성 순서), N-04(프레임 체인), S-30(판정).
     """
     _validate_quat(p, "p")
     _validate_quat(q, "q")
@@ -126,7 +126,7 @@ def quat_conjugate(q_wxyz):
     """TODO-2: 켤레 q*=(w,-x,-y,-z). 역원과 같은 것은 단위일 때만.
 
     힌트: 스칼라부는 그대로, 벡터부 부호만 뒤집는다.
-    관련 슬라이드: S-06(곱·켤레·벡터 회전).
+    관련 슬라이드: S-06(곱·켤레·벡터 회전), N-03(샌드위치 곱), N-05(정규화).
     """
     _validate_quat(q_wxyz)
     raise NotImplementedError("TODO-2 quat_conjugate")
@@ -137,7 +137,7 @@ def quat_inverse(q_wxyz):
 
     힌트: 켤레를 크기 제곱으로 나눈다. 단위 쿼터니언에서는
     켤레와 같아지는지 확인해 본다.
-    관련 슬라이드: S-06.
+    관련 슬라이드: S-06, N-05(정규화·역원 조건).
     """
     q = _validate_quat(q_wxyz)
     if float(q @ q) < 1e-24:
@@ -150,7 +150,7 @@ def rotate_vector(q_wxyz, v):
 
     힌트: v를 스칼라부 0인 순수 쿼터니언으로 보고, 정규화한
     q와 그 켤레로 양쪽에서 감싼 뒤 벡터부만 꺼낸다.
-    관련 슬라이드: S-06(반각이 필요한 이유).
+    관련 슬라이드: S-06(반각이 필요한 이유), N-03(샌드위치 곱).
     """
     _validate_axis(v, "v")
     quat_normalize(q_wxyz)
@@ -164,7 +164,7 @@ def quat_to_matrix(q_wxyz):
 
     힌트: 먼저 정규화한 성분으로 변환 공식의 9개 원소를 채운다.
     모든 항이 성분의 이차식이라 -q에서도 같은 R이 나온다.
-    관련 슬라이드: S-08(q→R 손 계산), S-29~S-30.
+    관련 슬라이드: S-08(q→R 손 계산), N-03(샌드위치 곱), N-05(정규화), S-29~S-30.
     """
     quat_normalize(q_wxyz)
     raise NotImplementedError("TODO-3 quat_to_matrix")
@@ -193,7 +193,7 @@ def nlerp(q0_wxyz, q1_wxyz, t):
 
     힌트: 헬퍼가 준 a·b를 (1-t)·a + t·b로 섞은 뒤 정규화한다.
     각속도는 일정하지 않다(t=0.25에서 SLERP와 갈라진다).
-    관련 슬라이드: S-11(선형 혼합의 문제), S-32(SLERP 구현).
+    관련 슬라이드: S-11(선형 혼합의 문제), N-06(NLERP 속도), S-32(SLERP 구현).
     """
     _slerp_inputs(q0_wxyz, q1_wxyz, t)
     raise NotImplementedError("TODO-3 nlerp")
@@ -208,7 +208,8 @@ def slerp(q0_wxyz, q1_wxyz, t):
     구면 보간 공식을 적용한다. 분모 sin Ω가 0에 가까우면
     NLERP 식으로 폴백한다.
     관련 슬라이드: S-12(SLERP 공식), S-14(부호 뒤집기),
-    S-16(폴백), S-32·S-34(구현·경계 판정).
+    S-16(폴백), N-06(NLERP 속도), N-07(이중 피복 경로),
+    N-08(폴백·한계), S-32·S-34(구현·경계 판정).
     """
     _slerp_inputs(q0_wxyz, q1_wxyz, t)
     raise NotImplementedError("TODO-3 slerp")

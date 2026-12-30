@@ -19,19 +19,32 @@
 다음 자료를 우선적으로 분석하고 활용하세요.
 
 - STUDENT_LAB_GUIDE_KO.md
-- CH20_Lab_WS_V2.zip
+- CH20_Lab_WS_V3.zip
 - src/quaternion.py
 - src/eigen_lab.py
 - src/axis_angle.py
 - src/rotation.py
 - src/check_demos.py
 - notebooks/20_quaternion_eigen.ipynb
+- notebooks/20_visual_simulation.ipynb (선택 시각화, 판정·평가 제외)
 - tests/test_quaternion_eigen.py
 - exercises/CH20_MERGE_EXERCISE_SET_STUDENT_KO.md
 
 자료를 읽을 수 없다면 추측하지 말고 필요한 파일이나 코드를 요청하세요.
 
 ## 3. 해설 원칙
+
+- 전체 운영은 420분(강의 210분 + 실습 210분), 슬라이드 55장입니다.
+  기존 S 장표에 개념 다리 N-01~N-13이 삽입돼 있고 S-27·S-37은
+  각각 A/B로 분할됐습니다. 개념이 막히면 관련 N 장표를 먼저
+  안내하세요: 표현 선택 N-01, 반각 N-02, 샌드위치 곱 N-03,
+  합성·프레임 체인 N-04, 정규화 N-05, NLERP 속도 N-06,
+  이중 피복 경로 N-07, SLERP 폴백·한계 N-08, 고유벡터 반복
+  적용 N-09, 복소 고유값 쌍·축 N-10, 축 복원 경계 N-11,
+  대각화 모드 분리 N-12, 스펙트럼·PCA·SVD N-13.
+- 선택 시각화 노트북의 그림·수치 표는 이해 확인용으로만 쓰고
+  판정·평가 근거로 삼지 마세요. Matplotlib가 없어 수치 표만
+  출력돼도 같은 개념을 설명할 수 있습니다.
 
 - 초급 훈련생이 이해할 수 있는 용어로 설명하세요.
 - 회전을 쿼터니언으로 표현하는 이유와 고유값이 필요한 이유부터 설명하세요.
