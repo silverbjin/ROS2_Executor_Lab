@@ -1,0 +1,22 @@
+name: Publish CPP R03 P13 Student (manual distribution only)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish publicly approved P13 delta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd cpp-programming-r03/p13
+          printf '%s\n' 'a96a7368142b680dfb782df505aaba412e45e4fd424102f46992f52411408881  CPP_Programming_KO_R03_P13_Interactive_40_KO.html' '095dea68e5fc1a4e82c6bd675a2d135ec2958ee695b7b30ec1a3797fbd3969b2  CPP_Programming_KO_R03_P13_Student.zip' | sha256sum -c -
+          tag=cpp-programming-r03-p13-rc1
+          if gh release view "$tag" >/dev/null 2>&1; then echo "Release already exists; no overwrite"; exit 0; fi
+          gh release create "$tag" CPP_Programming_KO_R03_P13_Interactive_40_KO.html CPP_Programming_KO_R03_P13_Student.zip --target "$GITHUB_SHA" --prerelease --title 'CPP R03 P13 — 학생용 코드 가독성 개선' --notes-file README_KO.md
