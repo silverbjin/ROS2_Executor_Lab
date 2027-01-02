@@ -112,5 +112,11 @@ if (
     or separate
 ):
     fails.append("study standalone")
+# 8) 발표 템플릿 안내 포함, 발표 샘플(강사용) 미포함
+tpl = root / "presentation-template" / "미니프로젝트_발표자료_템플릿_작성안내_KO.md"
+sample_hits = [str(x.relative_to(root)) for x in root.rglob("*발표자료_샘플*")]
+print("template_guide", tpl.exists(), "sample_hits", sample_hits)
+if not tpl.exists() or sample_hits:
+    fails.append("template/sample separation")
 print("MINI_PROJECT_CI", "FAIL " + ",".join(fails) if fails else "PASS")
 sys.exit(1 if fails else 0)
