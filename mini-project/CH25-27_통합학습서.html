@@ -23,7 +23,7 @@ footer{text-align:center;color:var(--muted);padding:30px}@media(max-width:640px)
 <nav class="topnav"><a href="#ch25">CH25<span>좌표 변환 파이프라인</span></a><a href="#ch26">CH26<span>자세·궤적 보간</span></a><a href="#ch27">CH27<span>물체 자세 추정</span></a><a href="#ai-tutor">AI 튜터<span>프롬프트 복사</span></a></nav>
 <main><section class="chapter" id="ch25"><div class="chapter-head"><div>CH25</div><h2>좌표 변환 파이프라인</h2></div>
 <nav class="toc"><a class="toc2" href="#ch25-0-먼저-전체-그림-보기">0. 먼저 전체 그림 보기</a><a class="toc2" href="#ch25-1-환경-구성-왜-가상환경과-커널을-따로-확인하는가">1. 환경 구성 — 왜 가상환경과 커널을 따로 확인하는가</a><a class="toc2" href="#ch25-2-좌표계-같은-물체-다른-주소">2. 좌표계 — 같은 물체, 다른 주소</a><a class="toc2" href="#ch25-3-회전-후-병진-변환의-내부-메커니즘">3. 회전 후 병진 — 변환의 내부 메커니즘</a><a class="toc2" href="#ch25-4-역변환과-왕복-검사-되돌아오면-제자리인가">4. 역변환과 왕복 검사 — 되돌아오면 제자리인가</a><a class="toc2" href="#ch25-5-변환-체인-base-link-camera-object">5. 변환 체인 — base ← link ← camera ← object</a><a class="toc2" href="#ch25-6-3d-시각화-그림을-증거로-읽는-법">6. 3D 시각화 — 그림을 증거로 읽는 법</a><a class="toc2" href="#ch25-7-자주-막히는-곳과-진단-순서">7. 자주 막히는 곳과 진단 순서</a><a class="toc2" href="#ch25-8-스스로-점검하기">8. 스스로 점검하기</a><a class="toc2" href="#ch25-9-게이트-1-제출-전-체크리스트">9. 게이트 1 제출 전 체크리스트</a><a href="#ch25-sim">인터랙티브 시뮬레이터</a></nav><h1 id="ch25-ch25-학습서-프로젝트-환경-구성과-좌표-변환-파이프라인-통합">CH25 학습서 — 프로젝트 환경 구성과 좌표 변환 파이프라인 통합</h1>
-<blockquote><p><strong>대상:</strong> 미니 프로젝트 마일스톤 1을 수행하는 훈련생</p><p><strong>함께 여는 파일:</strong> <code>notebooks/25_pipeline.ipynb</code>, <code>src/pose_pipeline.py</code>, <code>CH25_좌표변환_인터랙티브_시뮬레이터.html</code></p><p><strong>이 학습서의 역할:</strong> 정답 코드를 대신 써 주는 문서가 아닙니다. 무엇을 왜 구현하는지, 그림을 어떻게 읽는지, 막혔을 때 무엇을 확인할지를 단계별로 안내합니다.</p></blockquote>
+<blockquote><p><strong>대상:</strong> 미니 프로젝트 마일스톤 1을 수행하는 훈련생</p><p><strong>함께 여는 파일:</strong> <code>notebooks/25_pipeline.ipynb</code>, <code>src/pose_pipeline.py</code>, 이 통합 학습서 CH25 절 끝에 내장된 인터랙티브 시뮬레이터</p><p><strong>이 학습서의 역할:</strong> 정답 코드를 대신 써 주는 문서가 아닙니다. 무엇을 왜 구현하는지, 그림을 어떻게 읽는지, 막혔을 때 무엇을 확인할지를 단계별로 안내합니다.</p></blockquote>
 <h2 id="ch25-0-먼저-전체-그림-보기">0. 먼저 전체 그림 보기</h2>
 <p>미니 프로젝트의 핵심 질문은 하나입니다.</p>
 <blockquote><p><strong>카메라가 본 물체가 로봇 기준으로 어디에, 어떤 자세로 있는가?</strong></p></blockquote>
@@ -128,7 +128,7 @@ p_A = T_AB @ p_B</code></pre>
 <pre><code>p_base = R p_cam + t</code></pre>
 <p>여기서 순서를 바꾸어 먼저 병진하고 나중에 회전하면 다른 점이 됩니다. 회전은 “어느 방향으로 잰 값인가”를 바꾸고, 병진은 “어디에서 재기 시작했는가”를 보정합니다.</p>
 <h3 id="ch25-3-2-시뮬레이터로-만져-보기">3.2 시뮬레이터로 만져 보기</h3>
-<p><code>CH25_좌표변환_인터랙티브_시뮬레이터.html</code>을 브라우저에서 여세요. 설치는 필요 없습니다.</p>
+<p>이 통합 학습서의 CH25 절 끝에 내장된 인터랙티브 시뮬레이터로 이동해 조작하세요. 별도 시뮬레이터 파일은 필요 없으며, 설치도 필요 없습니다.</p>
 <ol><li><strong>yaw만</strong> 0° → 30° → 90°로 바꿔 보세요. 카메라 원점은 그대로인데 물체 중심이 도는 이유를 말해 보세요.</li><li><strong>tx만</strong> 바꿔 보세요. 점군 모양은 그대로이고 전체가 평행이동하는지 확인하세요.</li><li>회전과 병진을 모두 0으로 만들어 보세요. <code>p_base</code>와 <code>p_cam</code>이 같아져야 합니다.</li><li><strong>pitch</strong>를 바꿔 보세요. 위에서 본 그림만으로는 부족하고 z값도 함께 봐야 하는 이유를 설명해 보세요.</li></ol>
 <p>시뮬레이터는 탐색 도구이며 판정·평가 대상이 아닙니다. 프로젝트 판정은 노트북 수치와 그림으로 합니다.</p>
 <h3 id="ch25-3-3-점과-방향은-다르게-변환합니다">3.3 점과 방향은 다르게 변환합니다</h3>
@@ -255,8 +255,8 @@ T_base_link: link의 점을 base 좌표로</code></pre>
 <p>다음 장 CH26에서는 이렇게 base 기준으로 옮긴 자세가 시간에 따라 부드럽게 변하도록, 쿼터니언 SLERP와 스플라인 보간을 다룹니다. CH25의 변환 규약이 흔들리면 CH26의 자세도 함께 흔들리므로, 게이트 1을 통과한 뒤 넘어가세요.</p>
 <hr>
 <h3 id="ch25-부록-이-학습서의-그림과-수치">부록. 이 학습서의 그림과 수치</h3>
-<p>그림 1~4는 자체 생성 도식이며 원문 그림을 재배포하지 않았습니다. 그림 생성 스크립트는 <code>src/make_ch25_study_figures.py</code>에 있습니다. 본문 예제 수치는 제공 모듈 <code>rotation.py</code>·<code>transform.py</code>로 재계산해 검수했습니다. 실제 훈련생 PC 환경과 수행 시간은 현장에서 확인이 필요합니다.</p>
-<h2 id="ch25-sim">CH25 인터랙티브 시뮬레이터</h2><p>슬라이더를 바꾸며 예측과 결과를 비교하세요. 판정·평가 도구가 아니라 탐색 도구입니다.</p>
+<p>그림 1~4는 자체 생성 도식이며 원문 그림을 재배포하지 않았습니다. 본문 예제 수치는 제공 모듈 <code>rotation.py</code>·<code>transform.py</code>로 재계산해 검수했습니다. 실제 훈련생 PC 환경과 수행 시간은 현장에서 확인이 필요합니다.</p>
+<h2 id="ch25-sim">CH25 인터랙티브 시뮬레이터</h2><p>이 시뮬레이터는 통합 학습서에 내장돼 있어 별도 파일이 필요 없습니다. 슬라이더를 바꾸며 예측과 결과를 비교하세요. 판정·평가 도구가 아니라 탐색 도구입니다.</p>
 <iframe title="CH25 시뮬레이터" loading="lazy" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;ko&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
 &lt;title&gt;CH25 좌표 변환 인터랙티브 시뮬레이터&lt;/title&gt;
 &lt;style&gt;body{font-family:system-ui,sans-serif;margin:24px;color:#172F45;max-width:1100px}h1{font-size:26px}.grid{display:grid;grid-template-columns:320px 1fr;gap:20px}@media(max-width:800px){.grid{grid-template-columns:1fr}}label{display:block;margin:12px 0 4px}input[type=range]{width:100%}canvas{border:1px solid #ccc;width:100%;height:auto;background:#fff}.card{background:#FFF4E3;padding:14px;border-radius:10px}code{background:#eef3f6;padding:2px 5px}button{padding:8px 12px;margin:4px}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;
@@ -310,7 +310,7 @@ draw();
 &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;
 "></iframe></section><section class="chapter" id="ch26"><div class="chapter-head"><div>CH26</div><h2>자세·궤적 보간</h2></div>
 <nav class="toc"><a class="toc2" href="#ch26-0-먼저-전체-그림-보기">0. 먼저 전체 그림 보기</a><a class="toc2" href="#ch26-1-위치와-자세는-사는-공간이-다릅니다">1. 위치와 자세는 사는 공간이 다릅니다</a><a class="toc2" href="#ch26-2-slerp-구면-위를-일정한-각속도로">2. SLERP — 구면 위를 일정한 각속도로</a><a class="toc2" href="#ch26-3-lerp와-nlerp-무엇이-깨지는가">3. LERP와 NLERP — 무엇이 깨지는가</a><a class="toc2" href="#ch26-4-최단-경로-폴백-scipy-대조">4. 최단 경로, 폴백, SciPy 대조</a><a class="toc2" href="#ch26-5-연속성-등급-부드러움을-재는-자">5. 연속성 등급 — 부드러움을 재는 자</a><a class="toc2" href="#ch26-6-5차-다항식-한-구간을-정지에서-정지로">6. 5차 다항식 — 한 구간을 정지에서 정지로</a><a class="toc2" href="#ch26-7-자연-큐빅-스플라인-경유점을-꺾이지-않게-통과하기">7. 자연 큐빅 스플라인 — 경유점을 꺾이지 않게 통과하기</a><a class="toc2" href="#ch26-8-자주-막히는-곳과-진단-순서">8. 자주 막히는 곳과 진단 순서</a><a class="toc2" href="#ch26-9-스스로-점검하기">9. 스스로 점검하기</a><a class="toc2" href="#ch26-10-게이트-2-3-제출-전-체크리스트">10. 게이트 2·3 제출 전 체크리스트</a><a href="#ch26-sim">인터랙티브 시뮬레이터</a></nav><h1 id="ch26-ch26-학습서-자세-궤적-보간-쿼터니언-slerp와-스플라인">CH26 학습서 — 자세·궤적 보간: 쿼터니언 SLERP와 스플라인</h1>
-<blockquote><p><strong>대상:</strong> 미니 프로젝트 마일스톤 2를 수행하는 훈련생</p><p><strong>함께 여는 파일:</strong> <code>notebooks/26_interpolation.ipynb</code>, <code>src/interpolation.py</code>, <code>CH26_보간_인터랙티브_시뮬레이터.html</code></p><p><strong>이 학습서의 역할:</strong> 정답 코드를 대신 써 주는 문서가 아닙니다. 무엇을 왜 구현하는지, 그림을 어떻게 읽는지, 막혔을 때 무엇을 확인할지를 단계별로 안내합니다.</p></blockquote>
+<blockquote><p><strong>대상:</strong> 미니 프로젝트 마일스톤 2를 수행하는 훈련생</p><p><strong>함께 여는 파일:</strong> <code>notebooks/26_interpolation.ipynb</code>, <code>src/interpolation.py</code>, 이 통합 학습서 CH26 절 끝에 내장된 인터랙티브 시뮬레이터</p><p><strong>이 학습서의 역할:</strong> 정답 코드를 대신 써 주는 문서가 아닙니다. 무엇을 왜 구현하는지, 그림을 어떻게 읽는지, 막혔을 때 무엇을 확인할지를 단계별로 안내합니다.</p></blockquote>
 <h2 id="ch26-0-먼저-전체-그림-보기">0. 먼저 전체 그림 보기</h2>
 <p>CH25에서는 카메라가 본 물체를 로봇 base 기준으로 옮겼습니다. “어디에 있는가”를 답한 것입니다. CH26의 질문은 그다음입니다.</p>
 <blockquote><p><strong>로봇이 한 위치·자세에서 다른 위치·자세로 어떻게 부드럽게 이동하는가?</strong></p></blockquote>
@@ -388,9 +388,9 @@ dot = 0.500,  Ω = 60°</code></pre>
 <p>NLERP는 처음에는 늦게 출발하고(27.80° &lt; 30°), 중간을 지나면 앞서가며(92.20° &gt; 90°), 끝에서 다시 만납니다. 즉 각속도가 느렸다 빨랐다 합니다. 전체 회전각이 작을수록 이 차이는 줄어들고, 클수록 커집니다. 카메라나 로봇 팔 자세 전환에서는 이 속도 불균일이 그대로 흔들림으로 나타날 수 있습니다.</p>
 <p>그래서 프로젝트에서는 NLERP를 “반례 비교용”으로 구현합니다. 버리는 방법이 아니라, SLERP가 왜 필요한지를 수치로 보여 주는 대조군입니다.</p>
 <h3 id="ch26-3-3-시뮬레이터로-만져-보기">3.3 시뮬레이터로 만져 보기</h3>
-<p><code>CH26_보간_인터랙티브_시뮬레이터.html</code>을 브라우저에서 여세요. 설치는 필요 없습니다.</p>
+<p>이 통합 학습서의 CH26 절 끝에 내장된 인터랙티브 시뮬레이터로 이동해 조작하세요. 별도 시뮬레이터 파일은 필요 없으며, 설치도 필요 없습니다.</p>
 <ol><li><strong>t만</strong> 0 → 0.25 → 0.5 → 0.75 → 1로 옮겨 보세요. SLERP 각도가 전체 각도의 t배인지, NLERP는 어디서 늦고 어디서 앞서는지 확인하세요.</li><li><strong>전체 회전각을 10°</strong>로 줄여 보세요. 두 방식의 차이가 왜 거의 사라지는지 말해 보세요.</li><li><strong>전체 회전각을 170°</strong>로 키우고 t=0.5를 보세요. 정규화 전 크기가 얼마나 떨어지는지 확인하세요.</li><li>아래 그림에서 <strong>경유점 높이</strong>를 바꿔 보세요. 스플라인이 경유점을 정확히 지나는지, 꺾이는 지점이 생기는지 보세요.</li><li><strong>t 재생</strong> 버튼으로 두 점이 구면 위와 직선 위를 어떻게 움직이는지 관찰하세요.</li></ol>
-<p>패키지의 <code>CH20_SLERP_인터랙티브_시뮬레이터.html</code>은 시작·끝 자세 자체를 바꾸는 탐색용입니다. 마일스톤 2 도입 10분 탐색은 그 파일로 하고, 이 학습서의 시뮬레이터는 각도 진행률과 스플라인을 함께 보는 용도로 쓰세요. 둘 다 탐색 도구이며 판정·평가 대상이 아닙니다.</p>
+<p>패키지의 <code>CH20_SLERP_인터랙티브_시뮬레이터.html</code>은 시작·끝 자세 자체를 바꾸는 탐색용입니다. 마일스톤 2 도입 10분 탐색은 그 파일로 하고, 이 통합 학습서에 내장된 시뮬레이터는 각도 진행률과 스플라인을 함께 보는 용도로 쓰세요. 둘 다 탐색 도구이며 판정·평가 대상이 아닙니다.</p>
 <hr>
 <h2 id="ch26-4-최단-경로-폴백-scipy-대조">4. 최단 경로, 폴백, SciPy 대조</h2>
 <h3 id="ch26-4-1-q와-q는-같은-자세입니다">4.1 q와 -q는 같은 자세입니다</h3>
@@ -551,8 +551,8 @@ TODO-4 quintic_eval:
 <p>다음 장 CH27에서는 센서 점군에서 물체 자세를 추정합니다. CH26에서 만든 SLERP 자세와 스플라인 위치를 결합하면 통합 애니메이션이 되므로, 게이트 2·3을 통과한 뒤 넘어가세요.</p>
 <hr>
 <h3 id="ch26-부록-이-학습서의-그림과-수치">부록. 이 학습서의 그림과 수치</h3>
-<p>그림 1~5는 자체 생성 도식이며 원문 그림을 재배포하지 않았습니다. 그림 생성 스크립트는 <code>src/make_ch26_study_figures.py</code>에 있습니다. 본문 예제 수치는 별도 예제로 재계산해 검수했으며, 노트북 판정 출력은 싣지 않았습니다. 실제 훈련생 PC 환경과 수행 시간은 현장에서 확인이 필요합니다.</p>
-<h2 id="ch26-sim">CH26 인터랙티브 시뮬레이터</h2><p>슬라이더를 바꾸며 예측과 결과를 비교하세요. 판정·평가 도구가 아니라 탐색 도구입니다.</p>
+<p>그림 1~5는 자체 생성 도식이며 원문 그림을 재배포하지 않았습니다. 본문 예제 수치는 별도 예제로 재계산해 검수했으며, 노트북 판정 출력은 싣지 않았습니다. 실제 훈련생 PC 환경과 수행 시간은 현장에서 확인이 필요합니다.</p>
+<h2 id="ch26-sim">CH26 인터랙티브 시뮬레이터</h2><p>이 시뮬레이터는 통합 학습서에 내장돼 있어 별도 파일이 필요 없습니다. 슬라이더를 바꾸며 예측과 결과를 비교하세요. 판정·평가 도구가 아니라 탐색 도구입니다.</p>
 <iframe title="CH26 시뮬레이터" loading="lazy" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;ko&quot;&gt;
 &lt;head&gt;
@@ -779,7 +779,7 @@ draw();
 &lt;/html&gt;
 "></iframe></section><section class="chapter" id="ch27"><div class="chapter-head"><div>CH27</div><h2>물체 자세 추정</h2></div>
 <nav class="toc"><a class="toc2" href="#ch27-0-먼저-전체-그림-보기">0. 먼저 전체 그림 보기</a><a class="toc2" href="#ch27-1-점군을-읽는-세-가지-전제">1. 점군을 읽는 세 가지 전제</a><a class="toc2" href="#ch27-2-pca-가장-길쭉한-방향부터-찾기">2. PCA — 가장 길쭉한 방향부터 찾기</a><a class="toc2" href="#ch27-3-kabsch-대응점을-겹치는-최적-회전-병진">3. Kabsch — 대응점을 겹치는 최적 회전·병진</a><a class="toc2" href="#ch27-4-회전-오차-두-자세-사이-각도-재기">4. 회전 오차 — 두 자세 사이 각도 재기</a><a class="toc2" href="#ch27-5-노이즈-점-개수-실험-추정을-믿을-수-있는-범위">5. 노이즈·점 개수 실험 — 추정을 믿을 수 있는 범위</a><a class="toc2" href="#ch27-6-최소제곱-평면-오차-제곱합이-가장-작은-평면">6. 최소제곱 평면 — 오차 제곱합이 가장 작은 평면</a><a class="toc2" href="#ch27-7-이상치-제거-임계값의-선택과-책임">7. 이상치 제거 — 임계값의 선택과 책임</a><a class="toc2" href="#ch27-8-통합-애니메이션과-ros-2-연결">8. 통합 애니메이션과 ROS 2 연결</a><a class="toc2" href="#ch27-9-자주-막히는-곳과-진단-순서">9. 자주 막히는 곳과 진단 순서</a><a class="toc2" href="#ch27-10-스스로-점검하기">10. 스스로 점검하기</a><a class="toc2" href="#ch27-11-게이트-4-5와-최종-제출-체크리스트">11. 게이트 4·5와 최종 제출 체크리스트</a><a href="#ch27-sim">인터랙티브 시뮬레이터</a></nav><h1 id="ch27-ch27-학습서-물체-자세-추정-pca-kabsch-최소제곱">CH27 학습서 — 물체 자세 추정: PCA·Kabsch·최소제곱</h1>
-<blockquote><p><strong>대상:</strong> 미니 프로젝트 마일스톤 3을 수행하는 훈련생</p><p><strong>함께 여는 파일:</strong> <code>notebooks/27_pose_estimation.ipynb</code>, <code>src/estimation.py</code>, <code>CH27_자세추정_인터랙티브_시뮬레이터.html</code></p><p><strong>이 학습서의 역할:</strong> 정답 코드를 대신 써 주는 문서가 아닙니다. 점군에서 무엇을 읽어 낼 수 있는지, 어떤 가정이 무너지면 추정이 흔들리는지, 막혔을 때 무엇을 확인할지를 단계별로 안내합니다.</p></blockquote>
+<blockquote><p><strong>대상:</strong> 미니 프로젝트 마일스톤 3을 수행하는 훈련생</p><p><strong>함께 여는 파일:</strong> <code>notebooks/27_pose_estimation.ipynb</code>, <code>src/estimation.py</code>, 이 통합 학습서 CH27 절 끝에 내장된 인터랙티브 시뮬레이터</p><p><strong>이 학습서의 역할:</strong> 정답 코드를 대신 써 주는 문서가 아닙니다. 점군에서 무엇을 읽어 낼 수 있는지, 어떤 가정이 무너지면 추정이 흔들리는지, 막혔을 때 무엇을 확인할지를 단계별로 안내합니다.</p></blockquote>
 <h2 id="ch27-0-먼저-전체-그림-보기">0. 먼저 전체 그림 보기</h2>
 <p>CH25에서는 카메라 좌표의 점을 로봇 base 좌표로 옮겼고, CH26에서는 위치와 자세 사이를 부드럽게 이었습니다. CH27의 질문은 그 앞단입니다.</p>
 <blockquote><p><strong>센서가 준 점 무더기에서 물체가 어느 방향을 보고 있는지 어떻게 알아내는가?</strong></p></blockquote>
@@ -894,7 +894,7 @@ X = P - center          # 중심을 원점으로 옮긴 점군</code></pre>
 <p>해석 문장은 이렇게 씁니다. &quot;σ가 0.01에서 0.1로 10배 커지면 평균 오차는 약 0.07°에서 0.66°로 커졌다. σ=0.03에서 점을 10개에서 200개로 늘리면 평균 오차는 약 0.95°에서 0.17°로 줄었다.&quot; 경향과 수치를 함께 적는 것이 게이트 5의 오차 그래프·한계 문장입니다.</p>
 <p>주의할 점도 있습니다. 점 개수를 늘리는 효과는 노이즈가 서로 독립일 때 평균 상쇄로 나타납니다. 센서 캘리브레이션 오차처럼 모든 점이 같은 방향으로 틀어지는 계통 오차는 점을 늘려도 줄지 않습니다. 이 구분을 한계 문장에 넣으면 발표 질의에 강해집니다.</p>
 <h3 id="ch27-5-3-시뮬레이터로-만져-보기">5.3 시뮬레이터로 만져 보기</h3>
-<p><code>CH27_자세추정_인터랙티브_시뮬레이터.html</code>을 브라우저에서 여세요. 설치는 필요 없습니다. 2차원 축소판이라 회전각 하나로 Kabsch를 보여 주지만, 노이즈·점 개수·길쭉함의 영향은 3차원과 같은 방향으로 나타납니다.</p>
+<p>이 통합 학습서의 CH27 절 끝에 내장된 인터랙티브 시뮬레이터로 이동해 조작하세요. 별도 시뮬레이터 파일은 필요 없으며, 설치도 필요 없습니다. 2차원 축소판이라 회전각 하나로 Kabsch를 보여 주지만, 노이즈·점 개수·길쭉함의 영향은 3차원과 같은 방향으로 나타납니다.</p>
 <ol><li><strong>σ만</strong> 0 → 0.15로 올려 보세요. 추정 각도 오차와 정합 RMSE가 어떻게 변하나요?</li><li><strong>n을</strong> 8 → 240으로 늘리고, 새 난수 버튼을 여러 번 눌러 오차가 평균적으로 줄어드는지 보세요.</li><li><strong>길쭉함을</strong> 0.6으로 줄여 보세요. PCA 고유값 비율이 1에 가까워지면 무엇이 흔들리나요?</li><li><strong>이상치 높이와 임계값</strong>을 바꿔 보세요. 제거 전후 평면 기울기가 참값 0.400에 어떻게 가까워지나요?</li></ol>
 <p>시뮬레이터는 탐색 도구이며 판정·평가 대상이 아닙니다. 실제 판정은 노트북의 det·회전 오차·실험 표로 합니다.</p>
 <hr>
@@ -995,8 +995,8 @@ X = P - center          # 중심을 원점으로 옮긴 점군</code></pre>
 <p>이 장으로 미니 프로젝트의 세 마일스톤이 모두 이어집니다. CH25에서 옮기고, CH26에서 부드럽게 잇고, CH27에서 점군으로부터 자세를 읽었습니다. 발표에서는 결과 수치만이 아니라 전제와 한계를 함께 말하세요. 그것이 추정을 신뢰할 수 있게 만드는 부분입니다.</p>
 <hr>
 <h3 id="ch27-부록-이-학습서의-그림과-수치">부록. 이 학습서의 그림과 수치</h3>
-<p>그림 1~5는 자체 생성 도식이며 원문 그림을 재배포하지 않았습니다. 그림 생성 스크립트는 <code>src/make_ch27_study_figures.py</code>에 있습니다. 본문 예제 수치는 별도 예제로 재계산해 검수했으며, 노트북 판정 출력은 싣지 않았습니다. 실제 훈련생 PC 환경과 수행 시간은 현장에서 확인이 필요합니다.</p>
-<h2 id="ch27-sim">CH27 인터랙티브 시뮬레이터</h2><p>슬라이더를 바꾸며 예측과 결과를 비교하세요. 판정·평가 도구가 아니라 탐색 도구입니다.</p>
+<p>그림 1~5는 자체 생성 도식이며 원문 그림을 재배포하지 않았습니다. 본문 예제 수치는 별도 예제로 재계산해 검수했으며, 노트북 판정 출력은 싣지 않았습니다. 실제 훈련생 PC 환경과 수행 시간은 현장에서 확인이 필요합니다.</p>
+<h2 id="ch27-sim">CH27 인터랙티브 시뮬레이터</h2><p>이 시뮬레이터는 통합 학습서에 내장돼 있어 별도 파일이 필요 없습니다. 슬라이더를 바꾸며 예측과 결과를 비교하세요. 판정·평가 도구가 아니라 탐색 도구입니다.</p>
 <iframe title="CH27 시뮬레이터" loading="lazy" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;ko&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
 &lt;title&gt;CH27 자세 추정 인터랙티브 시뮬레이터&lt;/title&gt;
