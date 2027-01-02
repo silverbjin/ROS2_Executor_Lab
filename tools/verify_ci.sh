@@ -24,7 +24,7 @@ assert len(rows) == 802, len(rows)
 print("notebook outputs=0 fallback_rows=801 PASS")
 PY
 set +e
-python3 -m pytest -q > /tmp/lv2-d01-student-pytest.log 2>&1
+PYTHONPATH=. python3 -m pytest -q -p no:cacheprovider > /tmp/lv2-d01-student-pytest.log 2>&1
 rc=$?
 set -e
 cat /tmp/lv2-d01-student-pytest.log
