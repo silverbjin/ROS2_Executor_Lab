@@ -1,0 +1,25 @@
+name: CPP R03 P13 code readability gate
+on:
+  pull_request:
+    paths:
+      - 'cpp-programming-r03/p13/**'
+      - '.github/workflows/cpp_programming_r03_p13.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  format-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install clang-format==19.1.7 playwright==1.62.0
+      - name: Token, archive and C++17 contracts
+        run: |
+          python cpp-programming-r03/p13/ci/verify_p13.py cpp-programming-r03/p12/CPP_Programming_KO_R03_P12_Interactive_40_KO.html cpp-programming-r03/p13/CPP_Programming_KO_R03_P13_Interactive_40_KO.html --old-zip cpp-programming-r03/p12/CPP_Programming_KO_R03_P12_Student.zip --new-zip cpp-programming-r03/p13/CPP_Programming_KO_R03_P13_Student.zip
+      - name: Chromium offline regression
+        run: |
+          python -m playwright install --with-deps chromium
+          python cpp-programming-r03/p13/ci/browser_qa.py cpp-programming-r03/p13/CPP_Programming_KO_R03_P13_Interactive_40_KO.html
