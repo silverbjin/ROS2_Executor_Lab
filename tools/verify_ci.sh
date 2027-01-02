@@ -4,13 +4,12 @@ set -e -o pipefail
 cd "$(dirname "$0")/.."
 need=""
 python3 -c 'import numpy' >/dev/null 2>&1 || need="$need python3-numpy"
-python3 -c 'import matplotlib' >/dev/null 2>&1 || need="$need python3-matplotlib"
 python3 -c 'import pytest' >/dev/null 2>&1 || need="$need python3-pytest"
 if [ -n "$need" ]; then
   apt-get update -qq
   apt-get install -y --no-install-recommends $need
 fi
-python3 -c 'import sys, numpy, matplotlib, pytest; print(sys.version); print("numpy", numpy.__version__); print("matplotlib", matplotlib.__version__); print("pytest", pytest.__version__)'
+python3 -c 'import sys, numpy, pytest; print(sys.version); print("numpy", numpy.__version__); print("pytest", pytest.__version__)'
 python3 -m compileall -q lv2/module-01/day-01/lv2_d01_response
 cd lv2/module-01/day-01/lv2_d01_response
 python3 - <<'PY'

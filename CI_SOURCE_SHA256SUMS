@@ -27,4 +27,4 @@ d45fb6919345fad48e55e1d9857906cd43f2b0269e1b3abca6d0599df605cb68  lv2/module-01/
 6461d39c1c66b838516fe810d283a89c7967320eb275926c551cd3785fa387fd  lv2/module-01/day-01/lv2_d01_response/ros2_ws/src/lv2_d01_response_ros/setup.py
 41356f15f7b0e9b01ac2687d03ac9a1895bf90cffd308398969de71646b56389  lv2/module-01/day-01/lv2_d01_response/tests/test_poles.py
 27cb8bdcaf02fbc0929b0eaafbd57dc6e1ff47ad1f7ec9be98d247ddc4f7f92b  lv2/module-01/day-01/lv2_d01_response/tests/test_response.py
-f81ca262efd3d6ef90a582fd0e371fdb8cb360b0a717e46f9e83747d688ea3c9  tools/verify_ci.sh
+f958f2e9c8be15b6ac1fd9d10fcfea0219818fbb580690df0619eeeadf29aa4f  tools/verify_ci.sh
