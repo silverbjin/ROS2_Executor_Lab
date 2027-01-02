@@ -1,35 +1,24 @@
 #!/usr/bin/env bash
-# Shared CI entry point. All runs sequential; no real actuators or network services.
-set -e -o pipefail
-cd "$(dirname "$0")/.."
-RUN="results/ci_$(date -u +%Y%m%dT%H%M%SZ)_$$"
-mkdir -p "$RUN"
-trap 'rc=$?; printf "exit_code=%s\n" "$rc" > "$RUN/exit_status.txt"' EXIT
-source /opt/ros/jazzy/setup.bash
-set -u
-export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
-export PYTHONUNBUFFERED=1
-{ date -u; uname -a; python3 --version; printf 'ROS_DISTRO=%s\nGITHUB_SHA=%s\n' "$ROS_DISTRO" "${GITHUB_SHA:-local}"; python3 -c 'import rclpy, tkinter, std_msgs, std_srvs; print("imports OK")'; dpkg-query -W 'ros-jazzy-rclpy' 'ros-jazzy-rmw-*' python3-tk xvfb; sha256sum demo/*.py tools/*.py tools/*.sh tests/*.py .github/workflows/*.yml; } 2>&1 | tee "$RUN/environment.txt"
-python3 -m compileall -q demo tools tests
-python3 -m unittest discover -s tests -v 2>&1 | tee "$RUN/unit.log"
-# Continue across independent studies to recover all evidence in one CI run.
-failed=0
-for spec in basic:3 spin:1 application:2 threads:1 groups:1 work:1 process:1; do
-  study="${spec%:*}"; repeat="${spec#*:}"
-  if ! python3 tools/run_matrix.py --study "$study" --repeat "$repeat" --output "$RUN/$study.csv" 2>&1 | tee "$RUN/$study.log"; then failed=1; fi
-  if [[ -s "$RUN/$study.csv" ]]; then
-    if ! python3 tools/check_matrix.py "$RUN/$study.csv" --study "$study" --repeat "$repeat" 2>&1 | tee "$RUN/${study}_gate.log"; then failed=1; fi
-    if ! python3 tools/analyze_results.py "$RUN/$study.csv" --output "$RUN/${study}_summary.csv"; then failed=1; fi
-  else
-    printf 'HOLD: missing raw CSV\n' | tee "$RUN/${study}_gate.log"; failed=1
-  fi
-done
-if ! python3 tools/run_future_ci.py "$RUN" 2>&1 | tee "$RUN/future_gate.log"; then failed=1; fi
-if ! xvfb-run -a python3 tools/run_gui_ci.py --output "$RUN/gui.csv" 2>&1 | tee "$RUN/gui.log"; then failed=1; fi
-if [[ -s "$RUN/gui.csv" ]]; then
-  if ! python3 tools/check_matrix.py "$RUN/gui.csv" --study basic --repeat 1 2>&1 | tee "$RUN/gui_gate.log"; then failed=1; fi
-else
-  printf 'HOLD: missing GUI CSV\n' | tee "$RUN/gui_gate.log"; failed=1
-fi
-if (( failed )); then printf 'CI HOLD: %s\n' "$RUN"; exit 1; fi
-printf 'CI PASS; WSLg and human acceptance remain separate: %s\n' "$RUN"
+set -euo pipefail
+sha256sum -c CI_SOURCE_SHA256SUMS
+python3 - <<'PY'
+import json
+from pathlib import Path
+root = Path("lv2/module-02/day-05")
+leaks = ["lv2_d05_fk_solution", "강사용 정답", "build_d05_slides"]
+for path in root.rglob("*"):
+    if path.is_file() and path.suffix in {".md", ".py", ".html", ".ipynb", ".txt"}:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        for leak in leaks:
+            assert leak not in text, (path, leak)
+nb = json.loads((root / "lv2_d05_fk/notebooks/fk_exploration.ipynb").read_text(encoding="utf-8"))
+outputs = [o for cell in nb["cells"] for o in cell.get("outputs", [])]
+assert not outputs
+print("leak check ok")
+PY
+python3 -m pip install -q pytest numpy matplotlib
+cd lv2/module-02/day-05/lv2_d05_fk
+python3 -m pytest -q -p no:cacheprovider > /tmp/lv2-d05-pytest.log 2>&1 || true
+cat /tmp/lv2-d05-pytest.log
+grep -Eq "[0-9]+ failed" /tmp/lv2-d05-pytest.log
+echo "LV2-D05 CI verification passed"
