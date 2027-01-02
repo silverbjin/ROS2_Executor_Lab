@@ -1,0 +1,25 @@
+name: CPP R03 P12 release gate (public-safe)
+on:
+  push:
+    branches:
+      - ci/cpp-r03-p12-instructor-release-gate
+    paths:
+      - 'cpp-programming-r03/p12/ci/**'
+      - '.github/workflows/cpp_programming_r03_p12_release_gate.yml'
+  pull_request:
+    paths:
+      - 'cpp-programming-r03/p12/ci/**'
+      - '.github/workflows/cpp_programming_r03_p12_release_gate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify split archive gate on public and synthetic fixtures
+        run: python3 -m unittest discover -s cpp-programming-r03/p12/ci -p 'test_*.py' -v
