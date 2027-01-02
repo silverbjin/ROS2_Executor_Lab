@@ -19,7 +19,7 @@ leaks = ['0.168454','0.074812','강사용 정답','lv2_d07_jacobian_solution','b
 found = [t for t in leaks if t in text]
 print('leak scan found=', found)
 assert not found
-rows = Path('data/fallback_targets.csv').read_text(encoding='utf-8').strip().splitlines()
-assert len(rows) == 42, len(rows)
+rows = Path('data/fallback_joint_states.csv').read_text(encoding='utf-8').strip().splitlines()
+assert len(rows) == 102, len(rows)
 print('LV2-D07 CI PASS')
 PY
