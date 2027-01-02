@@ -1,0 +1,4 @@
+numpy>=1.26
+matplotlib>=3.6
+scipy>=1.11  # SciPy 대조용(선택). 없으면 노트북이 건너뛴다
+pytest>=7.4
