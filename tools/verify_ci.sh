@@ -40,8 +40,7 @@ python3 - <<'PY'
 from pathlib import Path
 
 root = Path.cwd()
-text = "
-".join(
+text = chr(10).join(
     path.read_text(encoding="utf-8", errors="ignore")
     for path in root.rglob("*")
     if path.is_file() and path.suffix.lower() in {".md", ".py", ".html", ".ipynb", ".csv", ".txt", ".xml", ".cfg"}
