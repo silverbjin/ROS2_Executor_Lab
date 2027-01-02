@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CH20 쿼터니언 SLERP 인터랙티브 시뮬레이터</title>
+<style>
+  :root{--bg:#0f1420;--panel:#182033;--panel2:#1e2942;--ink:#eef2fb;--muted:#a9b6d3;
+        --accent:#5ec8ff;--accent2:#ffb35c;--good:#7ee2a8;--line:#2c3a5c}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+  header{padding:28px 32px 8px;max-width:1180px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px}
+  header p{color:var(--muted);margin:0;line-height:1.6}
+  main{max-width:1180px;margin:0 auto;padding:18px 32px 40px;
+       display:grid;grid-template-columns:1.55fr 1fr;gap:18px}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+  canvas{width:100%;height:auto;display:block;background:radial-gradient(circle at 50% 42%,#1c2947,#121a2e 72%);
+         border-radius:12px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:10px}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  h2{font-size:16px;margin:0 0 12px}
+  .group{margin-bottom:16px}
+  .group h3{font-size:13px;color:var(--accent);margin:0 0 8px;letter-spacing:.04em}
+  .group.end h3{color:var(--accent2)}
+  label{display:grid;grid-template-columns:64px 1fr 52px;align-items:center;gap:10px;
+        font-size:13px;color:var(--muted);margin:7px 0}
+  label output{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .end input[type=range]{accent-color:var(--accent2)}
+  .trow{display:grid;grid-template-columns:auto 1fr 52px;gap:12px;align-items:center;margin-top:6px}
+  button{background:var(--accent);border:0;color:#08263a;font-weight:700;border-radius:10px;
+         padding:9px 16px;cursor:pointer;font-size:14px}
+  button:hover{filter:brightness(1.08)}
+  .check{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:13px;margin-top:12px}
+  .readout{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.9;
+           background:var(--panel2);border-radius:12px;padding:12px 14px;word-break:break-all}
+  .readout b{color:var(--accent)} .readout .o{color:var(--accent2)} .readout .g{color:var(--good)}
+  .cards{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  .mini{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .mini h3{margin:0 0 8px;font-size:14px;color:var(--accent)}
+  .mini p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
+  code{color:var(--good);font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+  footer{max-width:1180px;margin:0 auto;padding:0 32px 34px;color:var(--muted);font-size:12.5px;line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <h1>쿼터니언 SLERP, 손으로 돌려보기</h1>
+  <p>CH20 핵심 개념 시연용 인터랙티브 시뮬레이터입니다. 시작·끝 자세를 바꾸고 <b>t</b>를 움직이면,
+     SLERP(파랑)와 정규화 LERP(주황)가 같은 두 자세 사이를 어떻게 다르게 지나가는지 보입니다.
+     오일러 각 규약은 강의와 같은 ZYX(yaw-pitch-roll), 쿼터니언은 (w, x, y, z) 순서입니다.</p>
+</header>
+<main>
+  <section class="card">
+    <canvas id="view" width="720" height="520"></canvas>
+    <div class="legend">
+      <span><span class="dot" style="background:#5ec8ff"></span>SLERP 현재 자세</span>
+      <span><span class="dot" style="background:#ffb35c"></span>정규화 LERP 현재 자세</span>
+      <span><span class="dot" style="background:#ff6b6b"></span>X축</span>
+      <span><span class="dot" style="background:#7ee2a8"></span>Y축</span>
+      <span><span class="dot" style="background:#6ea8ff"></span>Z축</span>
+    </div>
+    <div class="trow">
+      <button id="play" type="button">▶ 재생</button>
+      <input id="t" type="range" min="0" max="1000" value="350">
+      <output id="tOut">t=0.35</output>
+    </div>
+    <label class="check"><input id="showNlerp" type="checkbox" checked>
+      정규화 LERP 자세를 겹쳐 보기 (끄면 SLERP만 표시)</label>
+  </section>
+
+  <section class="card">
+    <h2>시작·끝 자세 (도, °)</h2>
+    <div class="group" id="startGroup"><h3>시작 자세</h3></div>
+    <div class="group end" id="endGroup"><h3>끝 자세</h3></div>
+    <h2 style="margin-top:20px">지금 값</h2>
+    <div class="readout" id="readout"></div>
+    <h2 style="margin-top:20px">각도 진행률 — t에 대해 얼마나 돌았나</h2>
+    <canvas id="graph" width="460" height="220"></canvas>
+    <div class="legend">
+      <span><span class="dot" style="background:#5ec8ff"></span>SLERP: 직선 = 등각속도</span>
+      <span><span class="dot" style="background:#ffb35c"></span>NLERP: 처음·끝이 느리고 중간이 빠름</span>
+    </div>
+  </section>
+
+  <section class="cards">
+    <div class="mini"><h3>왜 등장했나</h3>
+      <p>로봇 팔·카메라 자세를 두 방향 사이에서 부드럽게 옮길 때, 오일러 각을 성분별로
+      직선 보간하면 경로가 비틀리고 짐벌락 근처에서 튑니다. 쿼터니언은 회전을 단위 구면 위의
+      점으로 바꿔, 두 점 사이를 구면을 따라 일정한 각속도로 가는 길을 만들 수 있게 합니다.</p></div>
+    <div class="mini"><h3>내부 메커니즘</h3>
+      <p>SLERP는 두 쿼터니언 사이 각 Ω를 구해
+      <code>q(t)=[sin((1−t)Ω)·q₀+sin(tΩ)·q₁]/sinΩ</code> 로 구면 위 큰 원을 따라갑니다.
+      위 그래프에서 파란 선이 직선인 것이 등각속도의 증거입니다. 주황 NLERP는 직선으로
+      자른 뒤 길이를 다시 1로 맞추므로 중간에서 각속도가 빨라집니다.</p></div>
+    <div class="mini"><h3>ROS 2 적용</h3>
+      <p><code>geometry_msgs/Quaternion</code> 자세를 시간에 따라 보간할 때, 그리고 TF2에서
+      두 프레임 사이 자세를 중간 시점으로 추정할 때 같은 원리가 쓰입니다.
+      tf2의 <code>Quaternion::slerp</code>가 이 계산을 제공합니다.</p></div>
+    <div class="mini"><h3>한계와 주의</h3>
+      <p>q와 −q는 같은 자세라, 내적이 음수면 한쪽 부호를 뒤집어 최단 경로를 택해야 합니다
+      (이 시뮬레이터에 적용돼 있습니다). 또 SLERP는 두 자세만 잇는 보간이라, 여러 자세를
+      지나는 궤적에서는 구간마다 각속도가 끊길 수 있어 스플라인 보간이 따로 필요합니다.</p></div>
+  </section>
+</main>
+<footer>수업 시연·자율학습용 프로토타입입니다. GitHub나 배포 패키지에는 반영하지 않았고,
+  정답·강사 전용 내용은 포함하지 않습니다.</footer>
+
+<script>
+"use strict";
+// MATH-BEGIN
+const D2R = Math.PI / 180;
+function qMul(a, b){ // Hamilton, [w,x,y,z]
+  return [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],
+          a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],
+          a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],
+          a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+}
+function qFromEulerZYX(yaw, pitch, roll){ // degrees, R = Rz*Ry*Rx
+  const qz=[Math.cos(yaw*D2R/2),0,0,Math.sin(yaw*D2R/2)];
+  const qy=[Math.cos(pitch*D2R/2),0,Math.sin(pitch*D2R/2),0];
+  const qx=[Math.cos(roll*D2R/2),Math.sin(roll*D2R/2),0,0];
+  return qMul(qz, qMul(qy, qx));
+}
+function qDot(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]; }
+function qNorm(q){ const n=Math.hypot(...q); return q.map(v=>v/n); }
+function shortest(q0, q1){ return qDot(q0,q1) < 0 ? q1.map(v=>-v) : q1.slice(); }
+function slerp(q0, q1in, t){
+  const q1 = shortest(q0, q1in);
+  const dot = Math.min(1, Math.max(-1, qDot(q0,q1)));
+  const omega = Math.acos(dot);
+  if (omega < 1e-6) return qNorm(q0.map((v,i)=>v+(q1[i]-v)*t));
+  const so = Math.sin(omega);
+  const a = Math.sin((1-t)*omega)/so, b = Math.sin(t*omega)/so;
+  return q0.map((v,i)=>a*v + b*q1[i]);
+}
+function nlerp(q0, q1in, t){
+  const q1 = shortest(q0, q1in);
+  return qNorm(q0.map((v,i)=>v+(q1[i]-v)*t));
+}
+function angleBetweenDeg(qa, qb){
+  const d = Math.min(1, Math.abs(qDot(qNorm(qa), qNorm(qb))));
+  return 2*Math.acos(d)/D2R;
+}
+function rotate(q, v){ // v: [x,y,z]
+  const r = qMul(qMul(q, [0,v[0],v[1],v[2]]), [q[0],-q[1],-q[2],-q[3]]);
+  return [r[1], r[2], r[3]];
+}
+// MATH-END
+
+const axes = ["yaw","pitch","roll"];
+const state = { start:{yaw:-60,pitch:10,roll:0}, end:{yaw:70,pitch:-35,roll:50}, t:0.35 };
+function buildSliders(groupId, key){
+  const g = document.getElementById(groupId);
+  axes.forEach(ax=>{
+    const lab = document.createElement("label");
+    lab.innerHTML = `<span>${ax}</span>
+      <input type="range" min="-180" max="180" step="1" value="${state[key][ax]}">
+      <output>${state[key][ax]}°</output>`;
+    const input = lab.querySelector("input"), out = lab.querySelector("output");
+    input.addEventListener("input", ()=>{ state[key][ax]=+input.value; out.textContent=input.value+"°"; draw(); });
+    g.appendChild(lab);
+  });
+}
+buildSliders("startGroup","start"); buildSliders("endGroup","end");
+
+const tInput = document.getElementById("t"), tOut = document.getElementById("tOut");
+tInput.addEventListener("input", ()=>{ state.t = tInput.value/1000; draw(); });
+document.getElementById("showNlerp").addEventListener("change", draw);
+
+let playing=false, dir=1, lastTs=null;
+const playBtn = document.getElementById("play");
+playBtn.addEventListener("click", ()=>{
+  playing=!playing; lastTs=null;
+  playBtn.textContent = playing ? "⏸ 일시정지" : "▶ 재생";
+  if (playing) requestAnimationFrame(step);
+});
+function step(ts){
+  if (!playing) return;
+  if (lastTs!==null){
+    state.t += dir*(ts-lastTs)/3200;
+    if (state.t>=1){ state.t=1; dir=-1; } if (state.t<=0){ state.t=0; dir=1; }
+    tInput.value = Math.round(state.t*1000); draw();
+  }
+  lastTs=ts; requestAnimationFrame(step);
+}
+
+function project(p, cx, cy, scale){
+  const v = p;
+  // isometric-ish: screen x from x/y, screen y from z and depth
+  const sx = cx + scale*(v[0]*0.86 - v[1]*0.50);
+  const sy = cy - scale*(v[2]*0.92 + v[0]*0.28 + v[1]*0.28);
+  return [sx, sy];
+}
+const cubeV = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+const cubeE = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+function drawPose(ctx, q, cx, cy, scale, color, width, alpha){
+  ctx.save(); ctx.globalAlpha=alpha; ctx.strokeStyle=color; ctx.lineWidth=width;
+  ctx.beginPath();
+  cubeE.forEach(([a,b])=>{
+    const pa=project(rotate(q,cubeV[a].map(v=>v*0.62)),cx,cy,scale);
+    const pb=project(rotate(q,cubeV[b].map(v=>v*0.62)),cx,cy,scale);
+    ctx.moveTo(pa[0],pa[1]); ctx.lineTo(pb[0],pb[1]);
+  });
+  ctx.stroke();
+  // body axes, longer than cube, RGB = XYZ
+  [["#ff6b6b",[1.45,0,0]],["#7ee2a8",[0,1.45,0]],["#6ea8ff",[0,0,1.45]]].forEach(([c,ax])=>{
+    const p0=project([0,0,0],cx,cy,scale), p1=project(rotate(q,ax),cx,cy,scale);
+    ctx.strokeStyle=c; ctx.lineWidth=width+1.4; ctx.beginPath();
+    ctx.moveTo(p0[0],p0[1]); ctx.lineTo(p1[0],p1[1]); ctx.stroke();
+    ctx.fillStyle=c; ctx.beginPath(); ctx.arc(p1[0],p1[1],4,0,7); ctx.fill();
+  });
+  ctx.restore();
+}
+function fmtQ(q){ return "("+q.map(v=>(v>=0?"+":"")+v.toFixed(3)).join(", ")+")"; }
+
+function draw(){
+  const q0=qFromEulerZYX(state.start.yaw,state.start.pitch,state.start.roll);
+  const q1=qFromEulerZYX(state.end.yaw,state.end.pitch,state.end.roll);
+  const qs=slerp(q0,q1,state.t), qn=nlerp(q0,q1,state.t);
+  tOut.textContent="t="+state.t.toFixed(2);
+
+  const cv=document.getElementById("view"), ctx=cv.getContext("2d");
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const cx=cv.width/2, cy=cv.height/2+16, scale=118;
+  // faint start/end ghosts
+  drawPose(ctx,q0,cx,cy,scale,"#5ec8ff",1.2,0.22);
+  drawPose(ctx,q1,cx,cy,scale,"#ffb35c",1.2,0.22);
+  if (document.getElementById("showNlerp").checked)
+    drawPose(ctx,qn,cx,cy,scale,"#ffb35c",2.2,0.95);
+  drawPose(ctx,qs,cx,cy,scale,"#5ec8ff",2.6,1);
+  ctx.fillStyle="#a9b6d3"; ctx.font="13px sans-serif";
+  ctx.fillText("연한 파랑 = 시작 자세, 연한 주황 = 끝 자세",18,26);
+
+  const total=angleBetweenDeg(q0,q1);
+  const diff=angleBetweenDeg(qs,qn);
+  document.getElementById("readout").innerHTML =
+    `두 자세 사이 각도 <span class="g">${total.toFixed(1)}°</span><br>`+
+    `<b>SLERP q(t)</b> ${fmtQ(qs)}<br>`+
+    `<span class="o">NLERP q(t)</span> ${fmtQ(qn)}<br>`+
+    `지금 두 자세의 차이 <span class="g">${diff.toFixed(2)}°</span>`+
+    (diff<0.05 ? " (양 끝에서는 일치)" : "");
+
+  // progress graph
+  const gv=document.getElementById("graph"), g=gv.getContext("2d");
+  const W=gv.width,H=gv.height,pad=34;
+  g.clearRect(0,0,W,H);
+  g.strokeStyle="#2c3a5c"; g.lineWidth=1;
+  g.beginPath(); g.moveTo(pad,H-pad); g.lineTo(W-12,H-pad);
+  g.moveTo(pad,H-pad); g.lineTo(pad,12); g.stroke();
+  g.fillStyle="#a9b6d3"; g.font="11px sans-serif";
+  g.fillText("t →",W-40,H-12); g.fillText("진행률",6,20);
+  const plot=(fn,color)=>{
+    g.strokeStyle=color; g.lineWidth=2.4; g.beginPath();
+    for(let i=0;i<=80;i++){
+      const tt=i/80, prog=total<1e-9?tt:angleBetweenDeg(q0,fn(q0,q1,tt))/total;
+      const x=pad+(W-pad-14)*tt, y=(H-pad)-(H-pad-16)*prog;
+      i===0?g.moveTo(x,y):g.lineTo(x,y);
+    }
+    g.stroke();
+  };
+  plot(slerp,"#5ec8ff"); plot(nlerp,"#ffb35c");
+  const mx=pad+(W-pad-14)*state.t;
+  g.strokeStyle="#eef2fb"; g.lineWidth=1; g.setLineDash([4,4]);
+  g.beginPath(); g.moveTo(mx,12); g.lineTo(mx,H-pad); g.stroke(); g.setLineDash([]);
+}
+draw();
+</script>
+</body>
+</html>

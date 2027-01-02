@@ -1,0 +1,43 @@
+"""Lab CI용 학생 자료 검수. 강사용 솔루션·정답은 포함하지 않고 해시만 대조한다."""
+import json, pathlib, re, sys
+root = pathlib.Path(__file__).resolve().parents[1]
+mp = root / "mini_project"
+fails = []
+# 1) 스타터 TODO 스텁 14개 유지
+raise_count = sum(p.read_text(encoding="utf-8").count("raise NotImplementedError") for p in (mp/"src").glob("*.py"))
+print("starter_stub_raise", raise_count)
+if raise_count != 14: fails.append("stub count")
+# 2) 제공 모듈 import
+sys.path.insert(0, str(mp))
+import src.rotation, src.transform  # noqa
+print("provided_modules_import PASS")
+# 3) 노트북 출력 0, 3종
+nbs = sorted((mp/"notebooks").glob("*.ipynb"))
+outs = 0
+for nb in nbs:
+    d = json.loads(nb.read_text(encoding="utf-8"))
+    outs += sum(len(c.get("outputs", [])) for c in d["cells"] if c["cell_type"]=="code")
+print("notebooks", len(nbs), "outputs", outs)
+if len(nbs)!=3 or outs!=0: fails.append("notebooks")
+# 4) pytest 수집 11개, 전부 NotImplementedError (스텁 상태)
+# CI에서는 pytest 실행 결과를 별도 단계에서 확인한다. 여기서는 테스트 파일 수만 센다.
+tests = sorted((mp/"tests").glob("test_*.py"))
+tcases = sum(len(re.findall(r"^def test_", p.read_text(encoding="utf-8"), re.M)) for p in tests)
+print("test_files", len(tests), "test_cases", tcases)
+if tcases != 11: fails.append("test cases")
+# 5) 학생 자료 누출 스캔 (판정 수치·강사용 파일명)
+forbidden = ["21.5982","1.6878","2.22e-16","1.11e-16","강사운영가이드","미니퀴즈_강사용","mini_project_solution","학생 공개 금지"]
+hits=[]
+for p in root.rglob("*"):
+    if p.is_file() and p.suffix in (".md",".py",".txt",".ipynb") and "verify_mini_project" not in p.name:
+        t=p.read_text(encoding="utf-8",errors="ignore")
+        for term in forbidden:
+            if term in t or term in p.name: hits.append((str(p.relative_to(root)),term))
+print("leak_hits", len(hits), hits)
+if hits: fails.append("leak")
+# 6) 미니 퀴즈 학생용 15문항
+q=(root/"미니프로젝트_미니퀴즈_학생용_KO.md").read_text(encoding="utf-8")
+qn=len(re.findall(r"^\d+\. ",q,re.M)); print("quiz_questions",qn)
+if qn!=15: fails.append("quiz")
+print("MINI_PROJECT_CI", "FAIL "+",".join(fails) if fails else "PASS")
+sys.exit(1 if fails else 0)
