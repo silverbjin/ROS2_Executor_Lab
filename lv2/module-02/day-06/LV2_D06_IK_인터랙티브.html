@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<title>LV2-D06 IK 탐색</title></head><body>
+<h1>목표점과 elbow 탐색</h1>
+<label>x <input id="x" type="range" min="-55" max="55" value="35"></label>
+<label>y <input id="y" type="range" min="-55" max="55" value="20"></label>
+<p id="out"></p>
+<script>
+function update(){
+  const x=+document.getElementById('x').value/100;
+  const y=+document.getElementById('y').value/100;
+  const d=(x*x+y*y-0.09-0.0625)/(2*0.30*0.25);
+  document.getElementById('out').textContent='목표 ('+x.toFixed(2)+', '+y.toFixed(2)+'), D='+d.toFixed(3)+(Math.abs(d)>1?' 도달 불가':' 도달 가능');
+}
+document.querySelectorAll('input').forEach(el=>el.addEventListener('input',update));
+update();
+</script></body></html>
