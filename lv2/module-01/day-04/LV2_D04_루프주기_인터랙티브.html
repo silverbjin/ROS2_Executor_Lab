@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<title>LV2-D04 루프 주기 탐색</title></head><body>
+<h1>루프 주기와 지터 탐색</h1>
+<label>주기 ms <input id="period" type="range" min="1" max="100" value="10"></label>
+<label>지터 ms <input id="jitter" type="range" min="0" max="20" value="2"></label>
+<p id="out"></p>
+<script>
+function update(){
+  const period=+document.getElementById('period').value;
+  const jitter=+document.getElementById('jitter').value;
+  document.getElementById('out').textContent='주기 '+period+'ms, 지터 비율 '+(jitter/period*100).toFixed(1)+'%';
+}
+document.querySelectorAll('input').forEach(el=>el.addEventListener('input',update));
+update();
+</script></body></html>
