@@ -1,0 +1,48 @@
+name: Ch13-Ch16 CPP Interactive R02 student validation and publication
+on:
+  push:
+    branches: [release/ch13-ch16-cpp-interactive-r02]
+    paths: ['cpp-interactive/ch13-ch16-r02/**', '.github/workflows/ch13-ch16-cpp-interactive-r02.yml']
+permissions:
+  contents: write
+concurrency:
+  group: ch13-ch16-cpp-interactive-r02
+  cancel-in-progress: false
+jobs:
+  verify-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Reconstruct and verify public source
+        working-directory: cpp-interactive/ch13-ch16-r02
+        run: |
+          set -euo pipefail
+          cat payload.b64.part* | base64 -d | gzip -dc > CH13_CH16_CPP_Interactive_R02_Student_KO.html
+          sha256sum -c SHA256SUMS.txt
+          python verify.py student CH13_CH16_CPP_Interactive_R02_Student_KO.html --git
+      - name: Browser regression offline
+        working-directory: cpp-interactive/ch13-ch16-r02
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python browser_qa.py CH13_CH16_CPP_Interactive_R02_Student_KO.html student
+      - name: Publish and verify assets
+        working-directory: cpp-interactive/ch13-ch16-r02
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=ch13-ch16-cpp-interactive-r02
+          if gh release view "$tag" >/dev/null 2>&1; then echo "Release already exists; refusing overwrite"; exit 1; fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then echo "Tag exists; refusing overwrite"; exit 1; fi
+          gh release create "$tag" CH13_CH16_CPP_Interactive_R02_Student_KO.html QA_REPORT_KO.md README_KO.md SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title 'Ch13–Ch16 CPP Interactive R02 — 학생용' --notes-file QA_REPORT_KO.md
+          mkdir verify-download
+          gh release download "$tag" --dir verify-download
+          (cd verify-download && sha256sum -c SHA256SUMS.txt)
+          for f in QA_REPORT_KO.md README_KO.md SHA256SUMS.txt; do cmp "$f" "verify-download/$f"; done
+          gh release view "$tag" --json tagName,targetCommitish,isDraft,isPrerelease,assets,url
