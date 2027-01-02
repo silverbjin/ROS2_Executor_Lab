@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<title>LV2-D02 PWM·타이머 탐색</title></head><body>
+<h1>PWM 듀티와 타이머 탐색</h1>
+<label>듀티 <input id="duty" type="range" min="0" max="100" value="40"></label>
+<p id="out"></p>
+<label>PSC <input id="psc" type="number" value="83"></label>
+<label>ARR <input id="arr" type="number" value="19999"></label>
+<p id="timer"></p>
+<script>
+function update(){
+  const duty=document.getElementById('duty').value/100;
+  document.getElementById('out').textContent='듀티 '+duty.toFixed(2)+' / 평균 전압 비율 '+duty.toFixed(2);
+  const psc=+document.getElementById('psc').value, arr=+document.getElementById('arr').value;
+  const freq=84000000/((psc+1)*(arr+1));
+  document.getElementById('timer').textContent='84MHz 기준 이벤트 주파수 '+freq.toFixed(2)+' Hz';
+}
+document.querySelectorAll('input').forEach(el=>el.addEventListener('input',update));
+update();
+</script></body></html>
