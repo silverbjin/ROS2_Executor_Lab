@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<title>LV2-D07 특이점 탐색</title></head><body>
+<h1>자세와 특이점 탐색</h1>
+<label>theta2 deg <input id="t2" type="range" min="0" max="180" value="90"></label>
+<p id="out"></p>
+<script>
+function update(){
+  const deg=+document.getElementById('t2').value;
+  const det=0.30*0.25*Math.sin(deg*Math.PI/180);
+  document.getElementById('out').textContent='theta2 '+deg+'도, det J='+det.toFixed(4)+(Math.abs(det)<0.01?' 특이점 근처':' 정상');
+}
+document.querySelectorAll('input').forEach(el=>el.addEventListener('input',update));
+update();
+</script></body></html>
