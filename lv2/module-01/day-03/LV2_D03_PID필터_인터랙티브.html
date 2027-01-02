@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
+<title>LV2-D03 PID·필터 탐색</title></head><body>
+<h1>PID 게인과 EMA 탐색</h1>
+<label>Kp <input id="kp" type="range" min="0" max="50" value="20"></label>
+<label>Ki <input id="ki" type="range" min="0" max="50" value="10"></label>
+<label>alpha <input id="alpha" type="range" min="1" max="100" value="20"></label>
+<p id="out"></p>
+<script>
+function update(){
+  const kp=document.getElementById('kp').value/10;
+  const ki=document.getElementById('ki').value/10;
+  const alpha=document.getElementById('alpha').value/100;
+  document.getElementById('out').textContent='Kp '+kp.toFixed(1)+' Ki '+ki.toFixed(1)+' EMA alpha '+alpha.toFixed(2);
+}
+document.querySelectorAll('input').forEach(el=>el.addEventListener('input',update));
+update();
+</script></body></html>
