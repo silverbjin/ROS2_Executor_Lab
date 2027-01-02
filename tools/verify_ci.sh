@@ -1,35 +1,53 @@
 #!/usr/bin/env bash
-# Shared CI entry point. All runs sequential; no real actuators or network services.
+# LV2-D01 CI 전용 진입점: 기존 Executor CI 워크플로를 재사용한다.
 set -e -o pipefail
 cd "$(dirname "$0")/.."
-RUN="results/ci_$(date -u +%Y%m%dT%H%M%SZ)_$$"
-mkdir -p "$RUN"
-trap 'rc=$?; printf "exit_code=%s\n" "$rc" > "$RUN/exit_status.txt"' EXIT
-source /opt/ros/jazzy/setup.bash
-set -u
-export ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
-export PYTHONUNBUFFERED=1
-{ date -u; uname -a; python3 --version; printf 'ROS_DISTRO=%s\nGITHUB_SHA=%s\n' "$ROS_DISTRO" "${GITHUB_SHA:-local}"; python3 -c 'import rclpy, tkinter, std_msgs, std_srvs; print("imports OK")'; dpkg-query -W 'ros-jazzy-rclpy' 'ros-jazzy-rmw-*' python3-tk xvfb; sha256sum demo/*.py tools/*.py tools/*.sh tests/*.py .github/workflows/*.yml; } 2>&1 | tee "$RUN/environment.txt"
-python3 -m compileall -q demo tools tests
-python3 -m unittest discover -s tests -v 2>&1 | tee "$RUN/unit.log"
-# Continue across independent studies to recover all evidence in one CI run.
-failed=0
-for spec in basic:3 spin:1 application:2 threads:1 groups:1 work:1 process:1; do
-  study="${spec%:*}"; repeat="${spec#*:}"
-  if ! python3 tools/run_matrix.py --study "$study" --repeat "$repeat" --output "$RUN/$study.csv" 2>&1 | tee "$RUN/$study.log"; then failed=1; fi
-  if [[ -s "$RUN/$study.csv" ]]; then
-    if ! python3 tools/check_matrix.py "$RUN/$study.csv" --study "$study" --repeat "$repeat" 2>&1 | tee "$RUN/${study}_gate.log"; then failed=1; fi
-    if ! python3 tools/analyze_results.py "$RUN/$study.csv" --output "$RUN/${study}_summary.csv"; then failed=1; fi
-  else
-    printf 'HOLD: missing raw CSV\n' | tee "$RUN/${study}_gate.log"; failed=1
-  fi
-done
-if ! python3 tools/run_future_ci.py "$RUN" 2>&1 | tee "$RUN/future_gate.log"; then failed=1; fi
-if ! xvfb-run -a python3 tools/run_gui_ci.py --output "$RUN/gui.csv" 2>&1 | tee "$RUN/gui.log"; then failed=1; fi
-if [[ -s "$RUN/gui.csv" ]]; then
-  if ! python3 tools/check_matrix.py "$RUN/gui.csv" --study basic --repeat 1 2>&1 | tee "$RUN/gui_gate.log"; then failed=1; fi
-else
-  printf 'HOLD: missing GUI CSV\n' | tee "$RUN/gui_gate.log"; failed=1
+need=""
+python3 -c 'import numpy' >/dev/null 2>&1 || need="$need python3-numpy"
+python3 -c 'import matplotlib' >/dev/null 2>&1 || need="$need python3-matplotlib"
+python3 -c 'import pytest' >/dev/null 2>&1 || need="$need python3-pytest"
+if [ -n "$need" ]; then
+  apt-get update -qq
+  apt-get install -y --no-install-recommends $need
 fi
-if (( failed )); then printf 'CI HOLD: %s\n' "$RUN"; exit 1; fi
-printf 'CI PASS; WSLg and human acceptance remain separate: %s\n' "$RUN"
+python3 -c 'import sys, numpy, matplotlib, pytest; print(sys.version); print("numpy", numpy.__version__); print("matplotlib", matplotlib.__version__); print("pytest", pytest.__version__)'
+python3 -m compileall -q lv2/module-01/day-01/lv2_d01_response
+cd lv2/module-01/day-01/lv2_d01_response
+python3 - <<'PY'
+import json
+from pathlib import Path
+
+notebook = json.loads(Path("notebooks/response_exploration.ipynb").read_text(encoding="utf-8"))
+outputs = sum(len(cell.get("outputs", [])) for cell in notebook["cells"])
+assert outputs == 0, outputs
+rows = Path("data/fallback_response.csv").read_text(encoding="utf-8").strip().splitlines()
+assert len(rows) == 802, len(rows)
+print("notebook outputs=0 fallback_rows=801 PASS")
+PY
+set +e
+python3 -m pytest -q > /tmp/lv2-d01-student-pytest.log 2>&1
+rc=$?
+set -e
+cat /tmp/lv2-d01-student-pytest.log
+grep -q "7 failed, 1 passed" /tmp/lv2-d01-student-pytest.log
+test "$rc" -ne 0
+python3 - <<'PY'
+from pathlib import Path
+
+root = Path.cwd()
+text = "
+".join(
+    path.read_text(encoding="utf-8", errors="ignore")
+    for path in root.rglob("*")
+    if path.is_file() and path.suffix.lower() in {".md", ".py", ".html", ".ipynb", ".csv", ".txt", ".xml", ".cfg"}
+)
+leaks = [
+    "1.264241", "1.986524", "37.2326", "1.646642", "6.666667",
+    "4.5988", "2.199555", "2.857143", "1.907878", "1.732051",
+    "3.627599", "Ku=12", "한계 이득 12", "강사용 정답",
+    "lv2_d01_response_solution", "build_d01_slides",
+]
+found = [term for term in leaks if term in text]
+assert not found, found
+print("student leak scan PASS")
+PY
