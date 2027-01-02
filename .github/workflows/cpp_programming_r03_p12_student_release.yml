@@ -1,0 +1,36 @@
+name: Release CPP Programming R03 P12 (Student)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cpp-programming-r03/p12/**'
+      - '.github/workflows/cpp_programming_r03_p12_student_release.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  verify-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check student distribution and integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd cpp-programming-r03/p12
+          echo 'b597fe63daae2919a2db9f6e8f9d7b0fcc48f23951bafbeece8a1d4e66c04899  CPP_Programming_KO_R03_P12_Student.zip' | sha256sum -c -
+          unzip -t CPP_Programming_KO_R03_P12_Student.zip >/dev/null
+          if unzip -Z1 CPP_Programming_KO_R03_P12_Student.zip | grep -Eiq '(^|/)(Instructor_Solutions|INSTRUCTOR_GUIDE|Instructor\.zip|FINAL_QA_LEDGER|Teacher_Answers)'; then
+            echo 'FAIL: instructor-only path detected' >&2; exit 1
+          fi
+          test -s CPP_Programming_KO_R03_P12_Interactive_40_KO.html
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag='cpp-programming-r03-p12-rc1'
+          if gh release view "$tag" >/dev/null 2>&1; then echo 'Release already exists; no overwrite'; exit 0; fi
+          cd cpp-programming-r03/p12
+          gh release create "$tag" CPP_Programming_KO_R03_P12_Student.zip CPP_Programming_KO_R03_P12_Interactive_40_KO.html CPP_Programming_KO_R03_P12_Student_Workbook_KO.md CPP_Programming_KO_R03_P12_AI_Tutor_Prompts_KO.md --title 'CPP Programming R03 P12 — 학생용 검수 한정' --notes-file RELEASE_NOTES_KO.md --target "$GITHUB_SHA" --prerelease
