@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # LV2-D01 CI 전용 진입점: 기존 Executor CI 워크플로를 재사용한다.
 set -e -o pipefail
+trap 'echo "::error::LV2-D01 CI gate failed at line $LINENO"' ERR
+echo "::notice::LV2-D01 CI gate start"
 cd "$(dirname "$0")/.."
 need=""
 python3 -c 'import numpy' >/dev/null 2>&1 || need="$need python3-numpy"
@@ -10,7 +12,9 @@ if [ -n "$need" ]; then
   apt-get install -y --no-install-recommends $need
 fi
 python3 -c 'import sys, numpy, pytest; print(sys.version); print("numpy", numpy.__version__); print("pytest", pytest.__version__)'
+echo "::notice::LV2-D01 dependencies ready"
 python3 -m compileall -q lv2/module-01/day-01/lv2_d01_response
+echo "::notice::LV2-D01 compileall PASS"
 cd lv2/module-01/day-01/lv2_d01_response
 python3 - <<'PY'
 import json
@@ -28,8 +32,10 @@ PYTHONPATH=. python3 -m pytest -q -p no:cacheprovider > /tmp/lv2-d01-student-pyt
 rc=$?
 set -e
 cat /tmp/lv2-d01-student-pytest.log
+echo "::notice::LV2-D01 pytest exit=$rc summary=$(tail -1 /tmp/lv2-d01-student-pytest.log)"
 grep -q "7 failed, 1 passed" /tmp/lv2-d01-student-pytest.log
 test "$rc" -ne 0
+echo "::notice::LV2-D01 pytest TODO gate PASS"
 python3 - <<'PY'
 from pathlib import Path
 
