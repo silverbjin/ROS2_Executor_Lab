@@ -39,5 +39,12 @@ if hits: fails.append("leak")
 q=(root/"미니프로젝트_미니퀴즈_학생용_KO.md").read_text(encoding="utf-8")
 qn=len(re.findall(r"^\d+\. ",q,re.M)); print("quiz_questions",qn)
 if qn!=15: fails.append("quiz")
+# 7) 통합 학습서 단독 실행: 외부 참조 0, 그림·시뮬레이터 내장
+study=(root/"CH25-27_통합학습서.html").read_text(encoding="utf-8")
+external=len(re.findall(r'<script[^>]+src=|<link[^>]+href=|<img[^>]+src="(?!data:)|https?://',study,re.I))
+print("study_external_refs",external,"data_images",study.count("data:image"),"iframes",study.lower().count("<iframe"))
+separate=[n for n in ("CH25_좌표변환_인터랙티브_시뮬레이터.html","CH26_보간_인터랙티브_시뮬레이터.html","CH27_자세추정_인터랙티브_시뮬레이터.html") if n in study]
+print("study_separate_sim_refs",separate,"embedded_guidance",study.count("내장된 인터랙티브 시뮬레이터"))
+if external or study.count("data:image")!=14 or study.lower().count("<iframe")!=3 or separate: fails.append("study standalone")
 print("MINI_PROJECT_CI", "FAIL "+",".join(fails) if fails else "PASS")
 sys.exit(1 if fails else 0)
