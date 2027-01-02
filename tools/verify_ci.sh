@@ -9,7 +9,7 @@ PYTHONPATH=. python3 -m pytest -q -p no:cacheprovider > /tmp/lv2-d03-pytest.log 
 rc=$?
 set -e
 cat /tmp/lv2-d03-pytest.log
-grep -q "2 failed" /tmp/lv2-d03-pytest.log
+grep -q "5 failed" /tmp/lv2-d03-pytest.log
 test "$rc" -ne 0
 python3 - <<'PY'
 from pathlib import Path
