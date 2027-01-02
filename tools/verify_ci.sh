@@ -53,6 +53,7 @@ leaks = [
     "lv2_d01_response_solution", "build_d01_slides",
 ]
 found = [term for term in leaks if term in text]
+print(f"::notice::LV2-D01 leak scan cwd={root} found={found}")
 assert not found, found
 print("student leak scan PASS")
 PY
